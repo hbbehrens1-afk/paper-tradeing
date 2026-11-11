@@ -46,7 +46,11 @@ DAILY (the unattended run):
 - Run UPDATE, then SCREEN. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate.
 - On Fridays, also run REPORT.
 - Anything that would normally need Henry's approval (installing packages, deleting files, changing rules) must NOT be done in DAILY. List it under a "NEEDS HENRY" heading in the journal and continue.
+- Last step, every run (including "market closed" days): `git add trades.csv journal reports CLAUDE.md screener.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>
+
+## Cloud close-alert routine
+A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from https://github.com/hbbehrens1-afk/paper-tradeing hourly during US market hours on weekdays and emails Henry when an OPEN trade meets an exit rule. It is alert-only and never commits to the repo; trades.csv is written only by the DAILY run on the Mac.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.

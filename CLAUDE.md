@@ -49,6 +49,14 @@ DAILY (the unattended run):
 - Last step, every run (including "market closed" days): `git add trades.csv journal reports CLAUDE.md screener.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>
 
+## Dashboard (Paper Trader Board)
+https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each trade's thesis. It reads two attached CSV files, re-uploaded at the end of every DAILY run (after the git push):
+1. `python3 mark_open_trades.py` → writes marks.csv (current bid + unrealized P&L of OPEN trades; read-only on trades.csv).
+2. Upload trades.csv, then marks.csv, each with the Artifact tool: `action: "publish"`, `url` = the dashboard URL, `asset: true`, `file_path` = the CSV. Each returns a new `/_blob/<id>` url.
+3. With ArtifactData, `get` datasets/trades and datasets/marks, then `update` each (pinned with `if_version`): `source.url` = its new blob url, `updated` = {at: now UTC ISO, by: "DAILY run YYYY-MM-DD"}, `edit` = {via: "claude", at: now}. Change nothing else in the dashboard.
+4. Optionally delete the previous blob with Artifact `action: "delete"`, `url`, `path` = old 32-char asset id — only if no dataset still names it.
+If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
+
 ## Cloud close-alert routine
 A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from https://github.com/hbbehrens1-afk/paper-tradeing hourly during US market hours on weekdays and emails Henry when an OPEN trade meets an exit rule. It is alert-only and never commits to the repo; trades.csv is written only by the DAILY run on the Mac.
 

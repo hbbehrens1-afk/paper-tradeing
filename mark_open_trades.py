@@ -4,7 +4,8 @@
 Usage: python3 mark_open_trades.py
 Writes marks.csv: trade_id, as_of, bid, ask, underlying, unrealized_pnl_usd,
 unrealized_pnl_pct, status_note. Read-only with respect to trades.csv: it never
-edits a logged trade. If a price can't be fetched the row says so; nothing is
+edits a logged trade. Also appends a P&L snapshot to pnl_history.csv
+(append-only). If a price can't be fetched the row says so; nothing is
 guessed.
 """
 import csv
@@ -19,6 +20,9 @@ import yfinance as yf
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRADES = os.path.join(HERE, "trades.csv")
 OUT = os.path.join(HERE, "marks.csv")
+HISTORY = os.path.join(HERE, "pnl_history.csv")
+HIST_COLS = ["as_of", "realized_pnl", "unrealized_pnl", "total_pnl", "open_count",
+             "priced_open", "source"]
 COLS = ["trade_id", "as_of", "bid", "ask", "underlying",
         "unrealized_pnl_usd", "unrealized_pnl_pct", "status_note"]
 
@@ -57,8 +61,30 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print("wrote %d marks -> %s" % (len(rows), OUT))
+    append_history(now, rows)
     for r in rows:
         print(r["trade_id"], r["bid"], r["unrealized_pnl_usd"], r["status_note"])
+
+
+def append_history(now, marks):
+    """Append one P&L snapshot to pnl_history.csv. Never rewrites old rows."""
+    with open(TRADES) as f:
+        trades = list(csv.DictReader(f))
+    realized = sum(float(t["pnl_usd"]) for t in trades
+                   if t["status"] == "CLOSED" and t["pnl_usd"] not in ("", None))
+    priced = [m for m in marks if m["unrealized_pnl_usd"] != ""]
+    unreal = sum(float(m["unrealized_pnl_usd"]) for m in priced)
+    new = not os.path.exists(HISTORY)
+    with open(HISTORY, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=HIST_COLS)
+        if new:
+            w.writeheader()
+        w.writerow({"as_of": now, "realized_pnl": round(realized, 2),
+                    "unrealized_pnl": round(unreal, 2),
+                    "total_pnl": round(realized + unreal, 2),
+                    "open_count": len(marks), "priced_open": len(priced),
+                    "source": "mark_open_trades.py"})
+    print("history: total %.2f (%d of %d open trades priced)" % (realized + unreal, len(priced), len(marks)))
 
 
 if __name__ == "__main__":

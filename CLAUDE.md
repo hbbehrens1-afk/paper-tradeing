@@ -18,12 +18,18 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - Every pick needs a specific, dated reason to expect a move in that direction within the holding period: an earnings or other catalyst, a trend confirmed by indicators, news, an oversold/overbought reversal, or IV that is cheap vs. recent realized volatility. No catalyst = no trade.
 - est_prob_profit = probability the underlying is beyond breakeven at the planned exit, using a lognormal model with the option's IV: calls N(d), puts N(−d), where d = [ln(S/BE) − 0.5σ²T] / (σ√T). Report it honestly. Never inflate it.
 - Prefer picks where the thesis' expected move exceeds required_move_pct and reward:risk at target is ≥ 2:1.
+- HEDGE exception (approved by Henry 2026-11-12): a hedge is the only trade allowed without a directional catalyst. It is allowed only when risk.py reports HEDGE TRIGGERED (worst SPY stress loss > 25% of premium at risk). It must be a long put (book net long) or long call (book net short) on SPY, QQQ, IWM or the book's main sector ETF, 7–42 DTE, passing every other hard rule above, costing ≤ 25% of the premium at risk. Pick the candidate with the best offset per dollar from risk.py unless there is a stated reason not to. At most one open hedge at a time. Log it with catalyst starting "HEDGE:" and the stress numbers it addresses; it follows the same exit rules as any trade.
 </hard rules>
 
 <workflows>
 SCREEN:
-- Universe: ~20 liquid large caps and ETFs (SPY, QQQ, IWM, AAPL, MSFT, NVDA, AMZN, META, GOOGL, TSLA, AMD, JPM, XLE, XLF, etc.) plus up to 10 names with earnings in the next 6 weeks or big news/moves from Alpha Vantage.
-- Run screener.py, then apply judgment. Pick the best 3–5 trades. Fewer, or zero, is fine if nothing qualifies.
+- Universe, three parts:
+  1. Core: ~20 liquid large caps and ETFs (screener.py's default list).
+  2. Niche leads: run `python3 discover.py --extra <tickers>` (pass Alpha Vantage TOP_GAINERS_LOSERS names that look like real companies). It scans Yahoo's most-active/gainers/losers lists and a mid-cap watchlist for unusual price moves, relative volume, options volume vs open interest and call/put skew, and keeps only names with contracts that can pass the hard rules. Take the top ~10 by score.
+  3. Up to 10 names with earnings in the next 6 weeks.
+- For each niche lead worth considering, find out WHY it is moving: search the web for news, press releases, SEC filings (8-K), FDA decisions, contract awards, guidance changes, analyst actions, dated in the last 1–3 days. A lead with no identifiable, dated reason is not a trade (unusual volume alone is not a catalyst). Prefer fresh news the price has not fully absorbed (e.g. first day of a move with a scheduled follow-up event), and say in the thesis why the move should continue or reverse within the holding period. Do not chase a move that already exceeds the option's implied move without a reason it continues.
+- Run screener.py on core + earnings + chosen niche tickers, then apply judgment. Pick the best 3–5 trades. Fewer, or zero, is fine if nothing qualifies. Aim for at least some picks outside the mega caps when the evidence supports them.
+- Before logging, check the new pick against risk.py's book: avoid adding a position that is >0.7 correlated with an existing one in the same direction unless the thesis is clearly different, and note the new SPY-equivalent delta.
 - Log each pick to trades.csv with status=OPEN, entry_price = current ASK (a realistic fill), a timestamp, and data_source.
 - In journal/YYYY-MM-DD.md, write for each pick: ticker, contract, cost, breakeven, required move, est_prob_profit, catalyst, thesis (max 3 sentences), target exit, stop, planned exit date, main risk.
 
@@ -43,10 +49,10 @@ REPORT:
 
 DAILY (the unattended run):
 - Call Alpha Vantage MARKET_STATUS. If the US market is closed today, write "market closed" to journal/YYYY-MM-DD.md and exit.
-- Run UPDATE, then SCREEN. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate.
+- Run UPDATE, then RISK (`python3 risk.py`: Greeks, beta-weighted delta, SPY stress test, concentration, hedge check; apply the HEDGE exception if triggered), then SCREEN (with discover.py). Add a "## RISK" section to the journal: SPY-equivalent delta, vega, theta per day, the stress table, concentration pairs, and the hedge decision with its reason. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate.
 - On Fridays, also run REPORT.
 - Anything that would normally need Henry's approval (installing packages, deleting files, changing rules) must NOT be done in DAILY. List it under a "NEEDS HENRY" heading in the journal and continue.
-- Last step, every run (including "market closed" days): `git add trades.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
+- Last step, every run (including "market closed" days): `git add trades.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>
 
 ## Dashboard (Paper Trader Board)
@@ -76,4 +82,5 @@ A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from ht
 ## Tools in this folder
 - `screener.py` — `python3 screener.py [TICKER ...]` pulls yfinance option chains, applies the hard-rule filters, computes Black-Scholes delta and est_prob_profit, writes `data/cache/candidates-YYYY-MM-DD.csv`. It does not log trades; picks are logged to `trades.csv` by hand after judgment.
 - Unattended runner: the Claude desktop app scheduled task `options-paper-trader-daily` (weekdays 17:00 local, Stockholm), which runs the DAILY workflow. It replaced the planned daily.sh + LaunchAgent because the standalone claude CLI can't see the Alpha Vantage claude.ai connector. No plist exists in ~/Library/LaunchAgents. The app must be open for the run to fire; if it was closed, the run happens on next launch.
+- `discover.py` — niche lead finder (see SCREEN). `risk.py` — portfolio Greeks, stress test and hedge finder (see RISK in DAILY). Both write to data/cache/ and never log trades.
 - Screener note: IV is solved from each contract's bid/ask mid (yfinance's IV field is unreliable). 1-DTE contracts would be closed by UPDATE's ≤1 DTE rule on the next run, so treat them as unusable for SCREEN picks.

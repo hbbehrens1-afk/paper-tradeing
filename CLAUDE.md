@@ -51,6 +51,17 @@ DAILY (the unattended run):
 - Call Alpha Vantage MARKET_STATUS. If the US market is closed today, write "market closed" to journal/YYYY-MM-DD.md and exit.
 - Run UPDATE, then RISK (`python3 risk.py`: Greeks, beta-weighted delta, SPY stress test, concentration, hedge check; apply the HEDGE exception if triggered), then SCREEN (with discover.py). Add a "## RISK" section to the journal: SPY-equivalent delta, vega, theta per day, the stress table, concentration pairs, and the hedge decision with its reason. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate.
 - On Fridays, also run REPORT.
+- New trades per calendar day are capped at 5 across DAILY and EVENING together (hedges excluded).
+
+EVENING (second unattended run, weekdays ~20:30 Stockholm ≈ 14:30 New York, added 2026-11-13 at Henry's request):
+- Purpose: react to news that broke after the 17:00 run. Same rules, same integrity rules, same git push and dashboard refresh as DAILY.
+- Call MARKET_STATUS; if the US market is closed, append "evening: market closed" to the day's journal and stop (still push).
+- Run UPDATE (close anything that hit an exit rule since 17:00), then RISK (hedge only under the HEDGE exception, and not if a hedge is already open).
+- News-driven SCREEN only: run `python3 discover.py` (relative volume is meaningful by now) and search the web for news, filings and announcements published since the DAILY run, on discovered leads and on the open positions' tickers. Consider only leads with a fresh, dated catalyst from today. The core and earnings universes were already screened at 17:00; revisit them only if news broke on them today. Respect the 5-per-day cap: count trades already opened today.
+- If news broke against an open position's thesis, say so in the journal (do not close it early unless an exit rule triggers; exit rules are unchanged).
+- Append a "## EVENING (20:30)" section to journal/YYYY-MM-DD.md (do not rewrite the morning sections): closes, risk line, leads checked with their news, trades opened or why none. Update the 10-line summary at the top only for the running totals (closed today, opened today, open count, total P&L, win rate), keeping the morning's other lines.
+- Last steps: `python3 mark_open_trades.py`, then the git add/commit/push from DAILY with message "EVENING YYYY-MM-DD", then the dashboard refresh. Log to logs/evening-YYYY-MM-DD.log.
+
 - Anything that would normally need Henry's approval (installing packages, deleting files, changing rules) must NOT be done in DAILY. List it under a "NEEDS HENRY" heading in the journal and continue.
 - Last step, every run (including "market closed" days): `git add trades.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>

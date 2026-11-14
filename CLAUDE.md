@@ -7,7 +7,7 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - Strategy: positive expected value, NOT high win rate. Long options rarely have >50% probability of profit because breakeven sits beyond the current price. Target ~35–50% win rate with winners ~2–3x the size of losers. Never claim or chase a "75% win rate".
 - Data: the Alpha Vantage MCP connector for stock quotes, daily prices, technical indicators, MARKET_STATUS, EARNINGS_CALENDAR, NEWS_SENTIMENT, TOP_GAINERS_LOSERS. Henry's Alpha Vantage key is FREE tier: its options endpoints (REALTIME_OPTIONS, HISTORICAL_OPTIONS) are premium and return fake sample data. Test REALTIME_OPTIONS once per run; if the response says "premium endpoint" or shows placeholder symbols like XXYYZZ, get option chains from the yfinance Python library instead. Never use sample or placeholder data.
 - The free Alpha Vantage key has a low daily request limit: batch requests, cache responses in data/cache/ for the day, and never re-fetch what you already have.
-- Machine: MacBook Air (Apple Silicon, macOS). Work only inside this project folder, plus one file in ~/Library/LaunchAgents (com.henry.options-paper-trader.plist).
+- Where it runs: the scheduled DAILY and EVENING runs are claude.ai cloud routines (since 2026-11-14), each in a fresh checkout of the GitHub repo, so they fire on time whether or not Henry's MacBook Air is on. Henry also works on the project from his Mac in ~/options-paper-trader. Work only inside the project folder / repo checkout.
 </context>
 
 <hard rules for every pick>
@@ -76,7 +76,7 @@ https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each
 If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
 
 ## Cloud close-alert routine
-A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from https://github.com/hbbehrens1-afk/paper-tradeing hourly during US market hours on weekdays and emails Henry when an OPEN trade meets an exit rule. It is alert-only and never commits to the repo; trades.csv is written only by the DAILY run on the Mac.
+A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from https://github.com/hbbehrens1-afk/paper-tradeing hourly during US market hours on weekdays and emails Henry when an OPEN trade meets an exit rule. It is alert-only and never commits to the repo; trades.csv is written only by the DAILY and EVENING runs.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.
@@ -93,6 +93,7 @@ A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from ht
 
 ## Tools in this folder
 - `screener.py` — `python3 screener.py [TICKER ...]` pulls yfinance option chains, applies the hard-rule filters, computes Black-Scholes delta and est_prob_profit, writes `data/cache/candidates-YYYY-MM-DD.csv`. It does not log trades; picks are logged to `trades.csv` by hand after judgment.
-- Unattended runner: the Claude desktop app scheduled task `options-paper-trader-daily` (weekdays 17:00 local, Stockholm), which runs the DAILY workflow. It replaced the planned daily.sh + LaunchAgent because the standalone claude CLI can't see the Alpha Vantage claude.ai connector. No plist exists in ~/Library/LaunchAgents. The app must be open for the run to fire; if it was closed, the run happens on next launch.
+- Unattended runners: claude.ai cloud routines "Paper trader DAILY" (weekdays 16:00 UTC = 17:00 Stockholm in winter) and "Paper trader EVENING" (weekdays 19:30 UTC = 20:30 Stockholm in winter). They replaced the Mac's desktop-app scheduled tasks (now disabled), which missed runs whenever the Mac slept. Cron is in UTC, so the Stockholm time shifts by an hour with daylight saving.
+- CLOUD SETUP (every cloud run, before anything else): `git checkout main && git pull -q origin main`, then `python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q yfinance pandas numpy scipy`. Run every Python script with `/tmp/venv/bin/python` wherever this file says `python3`. data/cache/ starts empty each run (it is git-ignored). logs/ is git-ignored too, so in the cloud write the run log as a "## Run log" section at the end of the journal entry instead of to logs/. If `git push` is rejected because main moved, run `git pull --rebase origin main` once and push again; never force-push.
 - `discover.py` — niche lead finder (see SCREEN). `risk.py` — portfolio Greeks, stress test and hedge finder (see RISK in DAILY). Both write to data/cache/ and never log trades.
 - Screener note: IV is solved from each contract's bid/ask mid (yfinance's IV field is unreliable). 1-DTE contracts would be closed by UPDATE's ≤1 DTE rule on the next run, so treat them as unusable for SCREEN picks.

@@ -3,3 +3,4 @@ as_of,realized_pnl,unrealized_pnl,total_pnl,open_count,priced_open,source
 2026-11-12T16:25:00Z,0,9,9,4,4,DAILY 2026-11-12 journal: mark-to-bid net +$9 (quotes 17:25 CET)
 2026-11-12T19:51:41Z,0,-127,-127,4,4,mark_open_trades.py (marks.csv)
 2026-11-14T04:52:18Z,0,-121.0,-121.0,4,3,mark_open_trades.py
+2026-11-13T19:16:00Z,0,-39.0,-39.0,4,4,cloud close-alert check 2026-11-13 14:16 ET (yfinance bids during market hours)

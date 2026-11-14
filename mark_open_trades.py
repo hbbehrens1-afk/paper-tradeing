@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Snapshot the current BID of every OPEN trade, for the dashboard.
 
-Usage: python3 mark_open_trades.py
+Usage: python3 mark_open_trades.py [--force]
+Outside regular US market hours it does nothing (after-hours option quotes are
+not tradable) unless --force is given.
 Writes marks.csv: trade_id, as_of, bid, ask, underlying, unrealized_pnl_usd,
 unrealized_pnl_pct, status_note. Read-only with respect to trades.csv: it never
 edits a logged trade. Also appends a P&L snapshot to pnl_history.csv
@@ -27,7 +29,20 @@ COLS = ["trade_id", "as_of", "bid", "ask", "underlying",
         "unrealized_pnl_usd", "unrealized_pnl_pct", "status_note"]
 
 
+def market_open_now():
+    """Regular NYSE hours, Mon-Fri 09:30-16:00 New York (holidays not checked)."""
+    from zoneinfo import ZoneInfo
+    ny = datetime.now(ZoneInfo("America/New_York"))
+    mins = ny.hour * 60 + ny.minute
+    return ny.weekday() < 5 and 9 * 60 + 30 <= mins <= 16 * 60
+
+
 def main():
+    if not market_open_now() and "--force" not in sys.argv:
+        # Option quotes outside regular hours are wide and not tradable, so
+        # they would put prices on the board that nobody could have got.
+        print("US market is closed: kept the previous marks.csv and pnl_history.csv unchanged.")
+        return 0
     with open(TRADES) as f:
         open_trades = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
     rows, chains = [], {}

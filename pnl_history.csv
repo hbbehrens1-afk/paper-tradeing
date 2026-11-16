@@ -5,3 +5,6 @@ as_of,realized_pnl,unrealized_pnl,total_pnl,open_count,priced_open,source
 2026-11-14T04:52:18Z,0,-121.0,-121.0,4,3,mark_open_trades.py
 2026-11-13T19:16:00Z,0,-39.0,-39.0,4,4,cloud close-alert check 2026-11-13 14:16 ET (yfinance bids during market hours)
 2026-11-16T16:18:14Z,0,-153.0,-153.0,5,5,mark_open_trades.py
+2026-11-16T19:43:25Z,0,0,0,5,0,mark_open_trades.py
+2026-11-16T19:45:16Z,0,0,0,5,0,mark_open_trades.py
+2026-11-16T19:46:59Z,0,-207.0,-207.0,5,5,mark_open_trades.py

@@ -1,0 +1,1 @@
+trade_id,open_date,open_time_et,ticker,type,strike,expiry,dte_at_entry,contracts,entry_price,cost_usd,underlying_at_entry,iv_at_entry,delta,breakeven,required_move_pct,est_prob_profit,catalyst,thesis,target_exit_price,stop_price,planned_exit_date,status,close_date,close_time_et,exit_price,exit_reason,pnl_usd,pnl_pct,data_source

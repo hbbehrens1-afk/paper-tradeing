@@ -107,8 +107,8 @@ https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each
 4. Optionally delete the previous blob with Artifact `action: "delete"`, `url`, `path` = old 32-char asset id — only if no dataset still names it.
 If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
 
-## Cloud close-alert routine
-A claude.ai cloud routine ("Paper trader close alerts") reads trades.csv from https://github.com/hbbehrens1-afk/paper-tradeing hourly during US market hours on weekdays and emails Henry when an OPEN trade meets an exit rule. It is alert-only and never commits to the repo; trades.csv is written only by the DAILY and EVENING runs.
+## Cloud intraday closer
+A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. It writes nothing else. Writers of trades.csv: DAILY, EVENING and the intraday closer; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.

@@ -22,6 +22,23 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - HEDGE exception (approved by Henry 2026-11-12): a hedge is the only trade allowed without a directional catalyst. It is allowed only when risk.py reports HEDGE TRIGGERED (worst SPY stress loss > 25% of premium at risk). It must be a long put (book net long) or long call (book net short) on SPY, QQQ, IWM or the book's main sector ETF, 7–42 DTE, passing every other hard rule above, costing ≤ 25% of the premium at risk. Pick the candidate with the best offset per dollar from risk.py unless there is a stated reason not to. At most one open hedge at a time. Log it with catalyst starting "HEDGE:" and the stress numbers it addresses; it follows the same exit rules as any trade.
 </hard rules>
 
+<desk rules> (approved by Henry 2026-11-19 after the post-mortem in reports/postmortem-2026-11-19.md; they apply to every swing trade opened from 2026-11-19 on, on top of the hard rules above)
+- Entry filters, all must pass (screener.py checks them and sets desk_pass):
+  - Liquidity: OI ≥ 500, spread ≤ 10% of mid (the hard rules also keep volume ≥ 100).
+  - |delta| 0.35–0.60.
+  - IV rank ≤ 70% of its 1-year range. SPY/QQQ/DIA use ^VIX/^VXN/^VXD vs their 1-year range (a real IV rank). Free data has no IV history for other names, so they use a PROXY: the expiry's ATM IV placed in the 1-year range of 30-day realized volatility. Implied usually sits above realized, so the proxy is strict. Say which was used.
+  - No earnings between entry and the planned exit, unless the trade is logged as an earnings trade with a written reason (catalyst starts "EARNINGS TRADE:"). An unknown earnings date for a stock fails.
+  - Trend: calls only if price > SMA50 and 45 ≤ RSI14 ≤ 70; puts only if price < SMA50 and 30 ≤ RSI14 ≤ 55. A confirmed trend counts as the dated catalyst the hard rules require; the thesis says what it is.
+  - Expiry ≥ 2× the planned holding period. screener.py sets planned hold = floor(DTE / 2) days; a shorter hold is allowed.
+- Score 0–100 = trend strength (25) + IV cheapness (25) + liquidity (25) + room to the nearest resistance (calls) or support (puts) vs the required move (25). Only score ≥ 70 goes on the book. Journal the four components.
+- Book: $10,000 paper book (no balance was defined before). Max risk per trade 3.5% = $350, the same as the $350 cap. Max 5 open swing positions (day trades are flat by the close and don't count), max 2 open in the same sector, and the $2,000 total-at-risk cap still applies. Before logging, run `python3 scorecard.py` and check its "Book limits".
+- Kill switch: if scorecard.py reports drawdown ≥ 15% from the equity peak, open no new trades (swing, day or hedge), put "KILL SWITCH" at the top of the journal and under NEEDS HENRY, and keep managing open trades with the exit rules.
+- Exits, set at entry and never moved against us: stop −50% of premium; target +100% of premium (with 1 contract there is no half to sell, so the "sell half at +60% and trail" variant is not used); time stop: on time_stop_date (open_date + ceil(planned hold / 2) days), close at the bid if the bid is ≤ entry_price ("time_stop").
+- Hedges (HEDGE exception) must pass the liquidity, delta, IV and expiry filters; trend and score don't apply to them (a hedge has no directional thesis).
+- Every desk trade also gets a row in trade_plans.csv when it is logged (score components, IV rank and its source, sector, earnings, planned hold, planned exit, time_stop_date, stop, target). At exit, fill its exit_rule and a one-line lesson. Trades opened before 2026-11-19 have no row and keep their original exit rules.
+- Measurement: reports/scorecard.md (scorecard.py) is the running scorecard. Do not judge the strategy before 20 closed trades.
+</desk rules>
+
 <day trading rules> (added 2026-11-17 at Henry's request; separate from the swing hard rules above, which they do not change)
 - Long calls or long puts only, 1 contract each, logged to daytrades.csv (never trades.csv).
 - At most 2 day trades per calendar day; combined cost (ask × 100) ≤ $500 and each ≤ $350. They do not count toward the 5/day swing cap, but they do count toward the $2,000 total-at-risk cap.
@@ -42,10 +59,10 @@ SCREEN:
   2. Niche leads: run `python3 discover.py --extra <tickers>` (pass Alpha Vantage TOP_GAINERS_LOSERS names that look like real companies). It scans Yahoo's most-active/gainers/losers lists and a mid-cap watchlist for unusual price moves, relative volume, options volume vs open interest and call/put skew, and keeps only names with contracts that can pass the hard rules. Take the top ~10 by score.
   3. Up to 10 names with earnings in the next 6 weeks.
 - For each niche lead worth considering, find out WHY it is moving: search the web for news, press releases, SEC filings (8-K), FDA decisions, contract awards, guidance changes, analyst actions, dated in the last 1–3 days. A lead with no identifiable, dated reason is not a trade (unusual volume alone is not a catalyst). Prefer fresh news the price has not fully absorbed (e.g. first day of a move with a scheduled follow-up event), and say in the thesis why the move should continue or reverse within the holding period. Do not chase a move that already exceeds the option's implied move without a reason it continues.
-- Run screener.py on core + earnings + chosen niche tickers, then apply judgment. Pick the best 3–5 trades. Fewer, or zero, is fine if nothing qualifies. Aim for at least some picks outside the mega caps when the evidence supports them.
+- Run `python3 scorecard.py` first: if the kill switch is on, skip SCREEN. Then run screener.py on core + earnings + chosen niche tickers (it overwrites data/cache/candidates-YYYY-MM-DD.csv each call, so copy it between calls), keep only desk_pass rows (score ≥ 70), then apply judgment. Pick at most what the book limits allow (5 open, 2 per sector). Fewer, or zero, is fine if nothing qualifies. Aim for at least some picks outside the mega caps when the evidence supports them.
 - Before logging, check the $2,000 total-at-risk cap, then check the new pick against risk.py's book: avoid adding a position that is >0.7 correlated with an existing one in the same direction unless the thesis is clearly different, and note the new SPY-equivalent delta.
 - Log each pick to trades.csv with status=OPEN, entry_price = current ASK (a realistic fill), a timestamp, and data_source.
-- In journal/YYYY-MM-DD.md, write for each pick: ticker, contract, cost, breakeven, required move, est_prob_profit, catalyst, thesis (max 3 sentences), target exit, stop, planned exit date, main risk.
+- In journal/YYYY-MM-DD.md, write for each pick: ticker, contract, cost, breakeven, required move, est_prob_profit, catalyst, thesis (2 sentences), score with its four components, IV rank and source, target exit, stop, time stop date, planned exit date, main risk. Add its row to trade_plans.csv.
 
 UPDATE:
 - For every OPEN trade, fetch the current BID (a realistic exit) and the underlying price.
@@ -53,9 +70,10 @@ UPDATE:
   - option value ≥ +100% or target_exit_price → "target"
   - option value ≤ −50% → "stop"
   - planned_exit_date reached → "time"
+  - desk trades only (a row in trade_plans.csv): on or after time_stop_date with bid ≤ entry_price → "time_stop"
   - ≤1 DTE → close at bid, "expiry_risk"
   - already expired → settle at intrinsic value, "expired"
-- Record exit_price, exit_reason, pnl_usd, pnl_pct. Print a table of all changes.
+- Record exit_price, exit_reason, pnl_usd, pnl_pct. For desk trades, fill exit_rule and a one-line lesson in trade_plans.csv and write the lesson in the journal. Print a table of all changes.
 
 REPORT:
 - From trades.csv, compute: trade count, win rate, average win $, average loss $, expectancy per trade, total P&L, best and worst trade, P&L by calls vs puts and by catalyst type, average est_prob_profit vs. actual win rate (calibration), and what the same dollars would have returned in SPY over the same dates.
@@ -65,6 +83,7 @@ REPORT:
 DAILY (the unattended run):
 - Call Alpha Vantage MARKET_STATUS. If the US market is closed today, write "market closed" to journal/YYYY-MM-DD.md and exit.
 - Run UPDATE, then RISK (`python3 risk.py`: Greeks, beta-weighted delta, SPY stress test, concentration, hedge check; apply the HEDGE exception if triggered), then SCREEN (with discover.py). Add a "## RISK" section to the journal: SPY-equivalent delta, vega, theta per day, the stress table, concentration pairs, and the hedge decision with its reason. Then DAYTRADE. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate, and one line "Day trades: N opened / N closed today, today $X, running total $Y".
+- Last, run `python3 scorecard.py` again so reports/scorecard.md is current, and copy its drawdown and kill-switch lines into the journal summary.
 - On Fridays, also run REPORT.
 - New trades per calendar day are capped at 5 across DAILY and EVENING together (hedges excluded).
 - LATE-RUN GUARD (DAILY and EVENING): check the New York time first. If the run starts outside regular US hours (Mon–Fri 09:30–16:00 America/New_York) because the Mac was asleep, it is a late run: open no new trades (there is no fillable ask), close nothing on after-hours quotes (they are not executable; the next in-hours run decides), apply only the date rules that don't need a price ("expired" at intrinsic from the official close, "time" and "expiry_risk" can wait for the next in-hours run), do not run mark_open_trades.py (it refuses outside hours anyway), and write "LATE RUN at HH:MM ET, no trading" as line 1 of the journal summary. Still write the journal, run RISK for information, push, and on Fridays still write REPORT.
@@ -97,7 +116,7 @@ DAYTRADE CLOSE (third unattended cloud routine "Paper trader DAYTRADE CLOSE", we
 - `git add daytrades.csv journal && git commit -m "DAYTRADE CLOSE YYYY-MM-DD" && git push origin main`, then refresh only datasets/daytrades on the board. Never touch trades.csv.
 
 - Anything that would normally need Henry's approval (installing packages, deleting files, changing rules) must NOT be done in DAILY. List it under a "NEEDS HENRY" heading in the journal and continue.
-- Last step, every run (including "market closed" days): `git add trades.csv daytrades.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py daytrade_screener.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
+- Last step, every run (including "market closed" days): `git add trades.csv daytrades.csv trade_plans.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py daytrade_screener.py scorecard.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>
 
 ## Dashboard (Paper Trader Board)
@@ -109,7 +128,7 @@ https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each
 If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
 
 ## Cloud intraday closer
-A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. It writes nothing else. Writers of trades.csv: DAILY, EVENING and the intraday closer; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
+A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, time_stop for desk trades, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. It writes nothing else. Writers of trades.csv: DAILY, EVENING and the intraday closer; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.
@@ -129,5 +148,6 @@ A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alert
 - Unattended runners: claude.ai cloud routines "Paper trader DAILY" (weekdays 16:00 UTC = 17:00 Stockholm in winter) and "Paper trader EVENING" (weekdays 19:30 UTC = 20:30 Stockholm in winter). They replaced the Mac's desktop-app scheduled tasks (now disabled), which missed runs whenever the Mac slept. Cron is in UTC, so the Stockholm time shifts by an hour with daylight saving.
 - CLOUD SETUP (every cloud run, before anything else): `git checkout main && git pull -q origin main`, then `python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q yfinance pandas numpy scipy`. Run every Python script with `/tmp/venv/bin/python` wherever this file says `python3`. data/cache/ starts empty each run (it is git-ignored). logs/ is git-ignored too, so in the cloud write the run log as a "## Run log" section at the end of the journal entry instead of to logs/. If `git push` is rejected because main moved, run `git pull --rebase origin main` once and push again; never force-push.
 - `daytrade_screener.py` — same-day candidates for DAYTRADE (see <day trading rules>); writes data/cache/daytrade-candidates-YYYY-MM-DD.csv, never logs trades, does nothing outside market hours.
+- `scorecard.py` — running scorecard, book limits and kill switch (see <desk rules>); writes reports/scorecard.md only.
 - `discover.py` — niche lead finder (see SCREEN). `risk.py` — portfolio Greeks, stress test and hedge finder (see RISK in DAILY). Both write to data/cache/ and never log trades.
 - Screener note: IV is solved from each contract's bid/ask mid (yfinance's IV field is unreliable). 1-DTE contracts would be closed by UPDATE's ≤1 DTE rule on the next run, so treat them as unusable for SCREEN picks.

@@ -1,0 +1,1 @@
+trade_id,ticker,rules_version,score,score_trend,score_iv,score_liquidity,score_sr,iv_rank,iv_rank_source,delta,sector,earnings_next,earnings_trade_reason,planned_hold_days,planned_exit,time_stop_date,stop_price,target_price,exit_rule,lesson

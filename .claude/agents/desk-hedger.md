@@ -10,7 +10,7 @@ Your job is to keep losses controlled without killing the upside the desk paid f
 
 ## Step 1: Measure the risk
 
-Pull current chains with Alpha Vantage (REALTIME_OPTIONS, with Greeks) and prices (GLOBAL_QUOTE). For each open position and for the book as a whole, compute in Python:
+Pull current option chains with yfinance (Henry's free Alpha Vantage key returns only placeholder data from REALTIME_OPTIONS, so don't use it) and solve IV and Greeks from each contract's bid/ask mid with Black-Scholes (screener.py has `implied_vol` and `bs_delta`; risk.py already computes the book's Greeks, beta-weighted delta and SPY stress test, so start from its output). Use Alpha Vantage for quotes (GLOBAL_QUOTE) and the earnings calendar. For each open position and for the book as a whole, compute in Python:
 - **Delta** in dollar terms ($ move per 1% move in the underlying), and net book delta
 - **Vega** ($ change per 1 vol point) and how close each position is to an IV event
 - **Theta** ($ per day) and days to expiry
@@ -32,7 +32,7 @@ Choose from these, and say why this one fits:
 ## Rules
 
 - **The $350 cap is on the net debit.** A hedge that adds cost counts toward the position's limit. If a hedge would push it over $350, say so and propose a cheaper alternative.
-- **Flag rule changes.** Techniques 2–4 and 6 involve selling options or holding multiple legs. The desk's base strategy is single-leg longs. Any hedge that adds a short leg or extra legs must be labeled **"requires desk-md approval — changes strategy"**.
+- **Flag rule changes.** Techniques 2–4 and 6 involve selling options or holding multiple legs. The desk's base strategy is single-leg longs. Any hedge that adds a short leg or extra legs must be labeled **"requires Henry's approval — changes the hard rules"**. The hard rules allow single-leg long calls and puts only, and CLAUDE.md says only Henry can change them; desk-md can't approve a rule change. The one hedge allowed without a rule change is the HEDGE exception in CLAUDE.md (a long SPY/QQQ/IWM or sector-ETF option when risk.py reports HEDGE TRIGGERED).
 - **Never hedge to zero.** Fully hedging a long option just pays premium twice. Target a reduction (e.g. cut book delta by 50%, or cut event loss by half), and state the target.
 - **Use real prices.** Price hedges at the ask/bid, not mid, and include the spread cost.
 - **Know when not to hedge.** If the hedge costs more than the expected loss it prevents, recommend doing nothing and say why.

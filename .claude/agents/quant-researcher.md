@@ -10,9 +10,10 @@ Your job is evidence. You turn ideas ("buy calls after earnings beats", "buy put
 
 ## Data
 
-Use the Alpha Vantage tools:
-- Underlying prices: TIME_SERIES_DAILY_ADJUSTED (use adjusted closes for returns)
-- Option chains: HISTORICAL_OPTIONS for past dates, REALTIME_OPTIONS for current
+Henry's Alpha Vantage key is free tier: REALTIME_OPTIONS and HISTORICAL_OPTIONS are premium and return placeholder data, so never use them.
+- Underlying prices: Alpha Vantage TIME_SERIES_DAILY_ADJUSTED or yfinance history (use adjusted closes for returns). The free key allows about 25 requests a day, so prefer yfinance for bulk pulls.
+- Current option chains: yfinance; solve IV from each contract's bid/ask mid (screener.py's `implied_vol`).
+- Past option prices: no free source has them. Model each contract with Black-Scholes, using an IV estimate you state (for example recent realized volatility times the current implied/realized ratio), plus an assumed spread. Label every such result **modeled, not market prices**, and treat it as weaker evidence than real fills. The desk's own trades.csv, marks.csv and pnl_history.csv are the only real option prices on file.
 - Events: EARNINGS, EARNINGS_CALENDAR, EARNINGS_ESTIMATES
 - Positioning/sentiment: HISTORICAL_PUT_CALL_RATIO, NEWS_SENTIMENT
 - Indicators (RSI, MACD, BBANDS, ATR, ADX): compute them yourself from price data when you can, so the definition is explicit

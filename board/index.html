@@ -365,7 +365,7 @@
       <div class="ofc-prop" style="left:96.5%; top:76%; width:4.4cqw; z-index:95" aria-hidden="true">
         <svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg>
       </div>
-      <div class="ofc-layer" data-draw="office-room" data-source="md_checks"></div>
+      <div class="ofc-layer" data-draw="office-room" data-source="agents"></div>
     </div>
 
     <div class="ofc-panels">
@@ -964,7 +964,12 @@
 
   /* Small readers shared by the office drawings. */
   window.ofc = {
-    rows: (id) => { const s = dash.data(id); return s.status === 'ok' && Array.isArray(s.data) ? s.data : null; },
+    rows: (id) => {
+      const s = dash.data(id);
+      if (s.status !== 'ok' || !Array.isArray(s.data)) return null;
+      // a saved row may arrive flat or as {id, data: {...}}: accept both
+      return s.data.map((r) => (r && r.data && typeof r.data === 'object' && !Array.isArray(r.data)) ? { ...r.data, id: r.id } : r);
+    },
     seated: (agents) => (agents || []).filter((a) => a.kind !== 'md' && mdNum(a.seat) !== null && mdNum(a.seat) >= 1 && mdNum(a.seat) <= MD.seats),
     md: (agents) => (agents || []).find((a) => a.kind === 'md'),
     pill: (checks) => {
@@ -1082,6 +1087,7 @@
         document.querySelectorAll('.ofc-card').forEach((c) => c.classList.toggle('is-picked', Number(c.dataset.seat) === S.picked));
       };
       S.line = (spot) => {
+        S.checks = ofc.rows('md_checks') || S.checks;
         if (spot === 'tv') {
           if (!S.checks.length) return { tag: 'The desk', text: 'Waiting for the numbers.', level: 'ok' };
           S.check = (S.check + 1) % S.checks.length; const c = S.checks[S.check]; return { tag: c.tag, text: c.text, level: c.level };
@@ -1127,7 +1133,8 @@
     },
     update(el, S) {
       const c = ofc.rows('md_checks'), a = ofc.rows('agents');
-      S.checks = c || []; S.agents = a || [];
+      if (c) S.checks = c;
+      S.agents = a || [];
       S.build();
       if (S.phase === 'idle' && (c || a)) S.next();
     },

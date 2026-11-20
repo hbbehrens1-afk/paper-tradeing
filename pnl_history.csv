@@ -21,3 +21,4 @@ as_of,realized_pnl,unrealized_pnl,total_pnl,open_count,priced_open,source
 2026-11-19T19:46:30Z,-430.0,0,-430.0,4,0,mark_open_trades.py
 2026-11-19T19:47:36Z,-430.0,0,-430.0,4,0,mark_open_trades.py
 2026-11-19T19:48:29Z,-430.0,153.0,-277.0,4,4,mark_open_trades.py
+2026-11-20T15:47:18Z,-601.0,289.0,-312.0,3,3,mark_open_trades.py

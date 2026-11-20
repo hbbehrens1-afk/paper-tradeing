@@ -1,0 +1,1021 @@
+<meta name="dash-one-writer">
+<style>
+  /* Black board: tokens redefined on the page's own wrapper so it stays black in both themes. */
+  #dash-root { background: #000; }
+  .ptb {
+    --color-fg: #f1f3f2; --color-fg-muted: #8f9895; --color-panel: #0b0d0c; --color-border-line: #1d2220;
+    --color-ok: #22c55e; --color-bad: #ef4444;
+    --cds-chart-grid: #1a1f1d; --cds-chart-reference: #4b5451; --cds-text-secondary: #8f9895;
+    --cds-surface-popover: #111413; --cds-border: #2a302d;
+    background: #000; color: var(--color-fg); color-scheme: dark;
+  }
+  .ptb-tile.is-hero { background: radial-gradient(120% 140% at 0% 0%, #0f1a13 0%, var(--color-panel) 60%); }
+  .ptb-hist { position: relative; min-height: 220px; }
+  .ptb-hist svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ptb { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ptb-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ptb-eyebrow { font-size: var(--cds-font-size-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .ptb-chip { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 8px; letter-spacing: .04em; }
+  .ptb-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .ptb-lede { margin: 0; max-width: 62ch; line-height: 1.5; color: var(--color-fg-muted); }
+  .ptb-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .ptb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .ptb-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .ptb-tile.is-hero { grid-column: span 2; }
+  @media (max-width: 520px) { .ptb-tile.is-hero { grid-column: span 1; } }
+  .ptb-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: .04em; text-transform: uppercase; }
+  .ptb-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .is-hero .ptb-big { font-size: 2.6rem; }
+  .ptb-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .is-up { color: var(--color-ok); }
+  .is-down { color: var(--color-bad); }
+  .ptb-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ptb-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ptb-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .ptb-chart { position: relative; min-height: 180px; }
+  .ptb-chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ptb-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ptb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--cds-gap-md); }
+  .ptb-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+  .ptb-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+  .ptb-contract { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-heading); }
+  .ptb-side { font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 1px 8px; border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .06em; }
+  .ptb-pnl { font-family: var(--font-anthropic-serif); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .ptb-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cds-gap-xs) var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
+  .ptb-kv span { color: var(--color-fg-muted); display: block; }
+  .ptb-kv b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .ptb-range { display: flex; flex-direction: column; gap: 4px; }
+  .ptb-range-bar { position: relative; height: 8px; border-radius: 4px; background: var(--cds-chart-grid); }
+  .ptb-range-zero { position: absolute; top: -3px; width: 1px; height: 14px; background: var(--cds-chart-reference); }
+  .ptb-range-dot { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--color-panel); }
+  .ptb-range-ends { display: flex; justify-content: space-between; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .ptb-thesis { margin: 0; line-height: 1.45; font-size: var(--cds-font-size-body); }
+  .ptb-catalyst { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ptb-table-wrap { overflow-x: auto; }
+  .ptb-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-body); }
+  .ptb-table th { text-align: left; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ptb-table td { padding: 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ptb-table .num { text-align: right; }
+  .ptb-empty { padding: var(--cds-pad-lg); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .ptb-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ptb-foot summary { cursor: pointer; }
+  .ptb-foot ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.5; max-width: 70ch; }
+  [data-dash-source-state=refreshing] { opacity: .5; }
+
+  /* ---- The office: a night-time trading floor around the board's wall screen.
+     Single dark look by choice (the board is black in both themes). The board
+     itself (.ptb and everything in it) is unchanged and sits inside .mdo-bezel. */
+  .mdo {
+    --mdo-wall: #12161c; --mdo-wall-2: #171c23; --mdo-trim: #262d36;
+    --mdo-floor: #1b1714; --mdo-floor-2: #221d19; --mdo-ink: #e9ecef; --mdo-muted: #8d96a0;
+    --mdo-bezel: #2a2f36; --mdo-bezel-hi: #3a4049; --mdo-glass: #000;
+    --mdo-ok: #22c55e; --mdo-warn: #f5a524; --mdo-bad: #ef4444; --mdo-amber-lamp: #ffd28a;
+    display: flex; flex-direction: column; color: var(--mdo-ink); color-scheme: dark;
+    font-family: var(--font-anthropic-sans); background: var(--mdo-wall);
+    border-radius: var(--cds-radius); overflow: clip;
+  }
+  .mdo-wall {
+    display: flex; flex-direction: column; gap: var(--cds-gap-lg); position: relative;
+    padding: calc(var(--cds-pad-lg) + 26px) var(--cds-pad-lg) var(--cds-pad-lg);
+    background:
+      repeating-linear-gradient(90deg, transparent 0 119px, rgba(255,255,255,.018) 119px 120px),
+      linear-gradient(180deg, var(--mdo-wall-2), var(--mdo-wall));
+  }
+  .mdo-top { display: flex; align-items: center; gap: var(--cds-gap-lg); flex-wrap: wrap; }
+  /* Ceiling: pendant lamps. */
+  .mdo-lamps { position: absolute; inset: 0 0 auto 0; height: 30px; display: flex; justify-content: space-around; pointer-events: none; }
+  .mdo-lamp { position: relative; width: 34px; height: 30px; }
+  .mdo-lamp::before { content: ""; position: absolute; left: 16px; top: 0; width: 2px; height: 14px; background: #3a414b; }
+  .mdo-lamp::after { content: ""; position: absolute; left: 3px; top: 14px; width: 28px; height: 11px; border-radius: 14px 14px 3px 3px; background: #2f353d;
+    box-shadow: 0 9px 16px -2px rgba(255,210,138,.38), inset 0 -3px 0 var(--mdo-amber-lamp); }
+  /* Whiteboard with the desk rules. */
+  .mdo-wb { flex: 0 1 230px; min-width: 0; background: #e9ecee; color: #1d3f8a; border: 4px solid #8f979f; border-radius: 4px; padding: 6px 10px 7px;
+    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+  .mdo-wb b { display: block; font-size: 12px; color: #a02626; letter-spacing: .02em; }
+  .mdo-wb ul { margin: 2px 0 0; padding-left: 14px; font-size: 11px; line-height: 1.35; }
+  /* Bookshelf and wall clock. */
+  .mdo-shelf { flex: 0 0 96px; height: 70px; }
+  .mdo-shelf svg, .mdo-face svg { display: block; width: 100%; height: 100%; }
+  .mdo-face { width: 58px; height: 58px; }
+  @media (max-width: 760px) { .mdo-shelf { display: none; } }
+  @media (max-width: 620px) { .mdo-wb { display: none; } }
+  .mdo-window {
+    flex: 0 0 180px; height: 64px; border: 3px solid var(--mdo-trim); border-radius: 4px; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, #0a1426 0%, #16233b 70%, #1f2a40 100%);
+  }
+  .mdo-window svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 46px; }
+  .mdo-window::after { content: ""; position: absolute; inset: 0 auto 0 50%; width: 3px; background: var(--mdo-trim); }
+  .mdo-plaque { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mdo-plaque b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); letter-spacing: .02em; }
+  .mdo-plaque span { font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .06em; text-transform: uppercase; }
+  .mdo-clocks { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mdo-clock { font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .05em;
+    font-variant-numeric: tabular-nums; border: 1px solid var(--mdo-trim); border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+  }
+  .mdo-clock .is-open { color: var(--mdo-ok); }
+  @media (max-width: 560px) { .mdo-window { display: none; } .mdo-clocks { margin-left: 0; flex-direction: row; } }
+
+  /* The wall screen. */
+  .mdo-screen { position: relative; }
+  .mdo-bezel {
+    background: var(--mdo-glass); border: 12px solid var(--mdo-bezel); border-radius: 14px; padding: var(--cds-pad-lg);
+    box-shadow: inset 0 0 0 1px var(--mdo-bezel-hi), 0 0 0 1px #000, 0 18px 40px rgba(0,0,0,.55), 0 0 60px rgba(34,197,94,.05);
+  }
+  .mdo-led { position: absolute; right: 22px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--mdo-ok); box-shadow: 0 0 6px var(--mdo-ok); }
+  @media (max-width: 520px) { .mdo-bezel { border-width: 7px; padding: var(--cds-pad-md); } .mdo-wall { padding: var(--cds-pad-sm); } }
+
+  /* The floor: sticks to the bottom of the view while the board scrolls. */
+  .mdo-floor {
+    position: sticky; bottom: 0; z-index: 4; height: 224px;
+    border-top: 3px solid var(--mdo-trim);
+    background:
+      linear-gradient(180deg, var(--mdo-wall-2) 0 70px, #2b323b 70px 76px, transparent 76px),
+      repeating-linear-gradient(90deg, transparent 0 86px, rgba(0,0,0,.28) 86px 88px),
+      linear-gradient(180deg, var(--mdo-floor-2), var(--mdo-floor));
+    box-shadow: 0 -10px 24px rgba(0,0,0,.45);
+  }
+  .mdo-floor-draw { position: absolute; inset: 0; }
+  .mdo-head {
+    position: absolute; left: 12px; right: 12px; top: 8px; display: flex; align-items: center; gap: 8px;
+    font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .05em; text-transform: uppercase; pointer-events: none;
+  }
+  .mdo-pill { margin-left: auto; text-transform: none; letter-spacing: 0; border-radius: 999px; padding: 2px 9px; font-variant-numeric: tabular-nums; border: 1px solid currentColor; }
+  .mdo-pill.is-ok { color: var(--mdo-ok); } .mdo-pill.is-warn { color: var(--mdo-warn); } .mdo-pill.is-bad { color: var(--mdo-bad); }
+  /* Office props standing on the back wall's baseboard. */
+  .mdo-props { position: absolute; inset: 0; pointer-events: none; }
+  .mdo-prop { position: absolute; bottom: 148px; transform: translateX(-50%); }
+  .mdo-prop svg { display: block; width: 100%; height: 100%; }
+  .mdo-prop.is-plant { width: 34px; height: 62px; } .mdo-prop.is-cabinet { width: 30px; height: 46px; }
+  .mdo-prop.is-cooler { width: 22px; height: 52px; } .mdo-prop.is-printer { width: 38px; height: 34px; }
+  .mdo-prop.is-coffee { width: 44px; height: 44px; }
+  .mdo-prop.at-4 { left: 4%; } .mdo-prop.at-21 { left: 21%; } .mdo-prop.at-40 { left: 40%; } .mdo-prop.at-60 { left: 60%; } .mdo-prop.at-80 { left: 80%; } .mdo-prop.at-96 { left: 96%; }
+  @media (max-width: 560px) { .mdo-prop.is-cabinet, .mdo-prop.is-printer { display: none; } }
+  .mdo-desk { position: absolute; bottom: 30px; width: 46px; margin-left: -23px; display: flex; flex-direction: column; align-items: center; }
+  .mdo-mon { width: 30px; height: 20px; border-radius: 3px; border: 2px solid #3b424b; background: #0a0d10; position: relative; }
+  .mdo-mon::after { content: ""; position: absolute; inset: 3px; border-radius: 1px; background: var(--mdo-st, var(--mdo-ok)); opacity: .75; }
+  .mdo-desk.is-warn { --mdo-st: var(--mdo-warn); } .mdo-desk.is-bad { --mdo-st: var(--mdo-bad); } .mdo-desk.is-ok { --mdo-st: var(--mdo-ok); }
+  .mdo-desk.is-active .mdo-mon { box-shadow: 0 0 12px var(--mdo-st); }
+  .mdo-table { width: 46px; height: 8px; margin-top: 2px; border-radius: 2px; background: #3a2e25; box-shadow: 0 6px 0 -2px #2a211b; }
+  .mdo-tag { margin-top: 7px; font-size: 10px; color: var(--mdo-muted); white-space: nowrap; letter-spacing: .03em; }
+  .mdo-desk.is-active .mdo-tag { color: var(--mdo-ink); }
+  @media (max-width: 560px) { .mdo-desk:not(.is-active) .mdo-tag { visibility: hidden; } }
+  .mdo-md { position: absolute; bottom: 2px; width: 74px; margin-left: -37px; z-index: 2; }
+  .mdo-md svg { display: block; width: 74px; height: 122px; overflow: visible; }
+  .mdo-md.is-left svg { transform: scaleX(-1); }
+  .mdo-bubble {
+    position: absolute; bottom: 128px; z-index: 3; max-width: min(300px, calc(100% - 24px)); width: max-content;
+    background: #f4f1ec; color: #15181c; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; line-height: 1.35;
+    box-shadow: 0 6px 18px rgba(0,0,0,.45); border-left: 4px solid var(--mdo-st, var(--mdo-ok));
+  }
+  .mdo-bubble.is-warn { --mdo-st: var(--mdo-warn); } .mdo-bubble.is-break { --mdo-st: #8b5e3c; } .mdo-bubble.is-bad { --mdo-st: var(--mdo-bad); }
+  .mdo-bubble b { display: block; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: #5b636c; margin-bottom: 2px; }
+  .mdo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mdo-md.is-walking .mdo-leg-a { animation: mdo-step .5s ease-in-out infinite alternate; }
+    .mdo-md.is-walking .mdo-leg-b { animation: mdo-step .5s ease-in-out infinite alternate-reverse; }
+    .mdo-md.is-walking .mdo-body { animation: mdo-bob .25s ease-in-out infinite alternate; }
+    .mdo-bubble { transition: opacity var(--cds-dur-slow, .3s) var(--cds-ease-out, ease-out); }
+  }
+  .mdo-leg-a, .mdo-leg-b { transform-box: fill-box; transform-origin: 50% 0; }
+  @keyframes mdo-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes mdo-bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+
+</style>
+
+<div class="mdo" id="office">
+  <div class="mdo-wall">
+    <div class="mdo-lamps" aria-hidden="true"><span class="mdo-lamp"></span><span class="mdo-lamp"></span><span class="mdo-lamp"></span><span class="mdo-lamp"></span></div>
+    <div class="mdo-top">
+      <div class="mdo-window" aria-hidden="true">
+        <svg viewBox="0 0 180 46" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0" y="22" width="22" height="24" fill="#0b111b"/><rect x="24" y="10" width="18" height="36" fill="#0d1420"/>
+          <rect x="44" y="26" width="26" height="20" fill="#0a0f18"/><rect x="72" y="4" width="16" height="42" fill="#0e1522"/>
+          <rect x="94" y="18" width="24" height="28" fill="#0b111b"/><rect x="120" y="12" width="14" height="34" fill="#0d1420"/>
+          <rect x="136" y="24" width="22" height="22" fill="#0a0f18"/><rect x="160" y="16" width="20" height="30" fill="#0e1522"/>
+          <g fill="#ffd28a" opacity=".75"><rect x="28" y="16" width="2" height="2"/><rect x="34" y="22" width="2" height="2"/><rect x="76" y="10" width="2" height="2"/>
+          <rect x="82" y="20" width="2" height="2"/><rect x="76" y="30" width="2" height="2"/><rect x="98" y="24" width="2" height="2"/><rect x="124" y="18" width="2" height="2"/>
+          <rect x="128" y="28" width="2" height="2"/><rect x="164" y="22" width="2" height="2"/><rect x="170" y="32" width="2" height="2"/><rect x="50" y="32" width="2" height="2"/></g>
+        </svg>
+      </div>
+      <div class="mdo-plaque"><b>Paper Desk</b><span>Systematic options · paper money only</span></div>
+      <div class="mdo-wb" id="desk-rules">
+        <b>Desk rules</b>
+        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +100%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
+      </div>
+      <div class="mdo-shelf" aria-hidden="true">
+        <svg viewBox="0 0 96 70">
+          <rect x="0" y="0" width="96" height="70" rx="2" fill="#3a2c22"/><rect x="4" y="4" width="88" height="62" fill="#1c1612"/>
+          <rect x="4" y="33" width="88" height="3" fill="#3a2c22"/>
+          <rect x="7" y="9" width="6" height="24" fill="#7a2e2e"/><rect x="14" y="12" width="5" height="21" fill="#2e4f7a"/><rect x="20" y="8" width="7" height="25" fill="#c9b27c"/>
+          <rect x="28" y="13" width="5" height="20" fill="#2f6b4f"/><rect x="34" y="10" width="6" height="23" fill="#4a4f57"/><rect x="45" y="16" width="20" height="5" fill="#8a6d3b" transform="rotate(-18 55 18)"/>
+          <rect x="66" y="11" width="6" height="22" fill="#5b3a6b"/><rect x="73" y="9" width="7" height="24" fill="#2e4f7a"/><rect x="81" y="14" width="6" height="19" fill="#7a2e2e"/>
+          <rect x="7" y="41" width="7" height="24" fill="#2f6b4f"/><rect x="15" y="44" width="5" height="21" fill="#c9b27c"/><rect x="21" y="40" width="6" height="25" fill="#4a4f57"/>
+          <rect x="34" y="52" width="18" height="13" rx="1" fill="#9aa3ad"/><rect x="36" y="54" width="14" height="9" fill="#22c55e" opacity=".5"/>
+          <rect x="60" y="42" width="6" height="23" fill="#7a2e2e"/><rect x="67" y="45" width="5" height="20" fill="#2e4f7a"/><rect x="73" y="41" width="7" height="24" fill="#5b3a6b"/><rect x="81" y="44" width="6" height="21" fill="#c9b27c"/>
+        </svg>
+      </div>
+      <div class="mdo-clocks">
+        <div class="mdo-face" data-draw="ny-face"></div>
+        <span class="mdo-clock" data-draw="ny-clock">—</span>
+      </div>
+    </div>
+    <div class="mdo-screen" id="wall-screen">
+      <div class="mdo-bezel">
+<div class="ptb">
+  <header class="ptb-head" id="overview">
+    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Long calls and puts · 1 contract · ≤ $350</span></div>
+    <h1 class="ptb-title">Paper Trader Board</h1>
+    <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="summary" data-field="total_pnl" data-row="0">—</b>: <b data-draw="lede-realized" data-source="summary" data-field="realized_pnl" data-row="0">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="summary" data-field="unrealized_pnl" data-row="0">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
+  </header>
+
+  <section class="ptb-tiles" id="kpis" aria-label="Key numbers">
+    <div class="ptb-tile is-hero" id="tile-total">
+      <span class="ptb-label">Total P&amp;L</span>
+      <span class="ptb-big" data-draw="total" data-source="summary" data-field="total_pnl" data-row="0">—</span>
+      <span class="ptb-sub">Realized plus open positions at the bid</span>
+    </div>
+    <div class="ptb-tile" id="tile-realized">
+      <span class="ptb-label">Realized</span>
+      <span class="ptb-big" data-draw="realized" data-source="summary" data-field="realized_pnl" data-row="0">—</span>
+      <span class="ptb-sub"><span data-draw="closed-count" data-source="summary" data-field="closed_count" data-row="0">—</span> closed trades</span>
+    </div>
+    <div class="ptb-tile" id="tile-winrate">
+      <span class="ptb-label">Win rate</span>
+      <span class="ptb-big" data-draw="winrate" data-source="summary" data-field="win_rate" data-row="0">—</span>
+      <span class="ptb-sub">Target 35–50%, winners 2–3× losers</span>
+    </div>
+    <div class="ptb-tile" id="tile-open">
+      <span class="ptb-label">Open positions</span>
+      <span class="ptb-big" data-draw="open-count" data-source="summary" data-field="open_count" data-row="0">—</span>
+      <span class="ptb-sub"><span data-draw="at-risk" data-source="summary" data-field="capital_at_risk" data-row="0">—</span> at risk</span>
+    </div>
+  </section>
+
+  <section class="ptb-section" id="pnl-over-time">
+    <h2 class="ptb-h2">P&amp;L over time</h2>
+    <p class="ptb-note">Total P&amp;L (realized plus open trades at the bid) at each price snapshot taken while the market was open. Green above zero, red below.</p>
+    <div class="ptb-hist" data-draw="pnl-history" data-source="history"></div>
+  </section>
+
+  <section class="ptb-section" id="pnl-by-trade">
+    <h2 class="ptb-h2">P&amp;L by trade</h2>
+    <p class="ptb-note">Open trades at today's bid, closed trades at their recorded exit.</p>
+    <div class="ptb-chart" data-draw="pnl-chart" data-source="pnl_by_trade"></div>
+  </section>
+
+  <section class="ptb-section" id="open-trades">
+    <h2 class="ptb-h2">Open trades</h2>
+    <p class="ptb-note">The bar runs from the −50% stop to the +100% target; the dot is where the option sits now.</p>
+    <div class="ptb-cards" data-draw="open-cards" data-source="open_view"></div>
+  </section>
+
+  <section class="ptb-section" id="closed-trades">
+    <h2 class="ptb-h2">Closed trades</h2>
+    <div class="ptb-empty" id="closed-empty" hidden>No closed trades yet. A trade closes when it hits its target, its stop, its planned exit date, or one day before expiry.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="closed-table" hidden data-source="closed_view" data-row-key="trade_id" aria-label="Closed trades">
+        <thead><tr>
+          <th data-field="label">Contract</th>
+          <th data-field="open_day">Opened</th>
+          <th data-field="close_date">Closed</th>
+          <th data-field="exit_reason">Reason</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="exit_price">Exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th class="num" data-field="pnl_pct">P&amp;L %</th>
+        </tr></thead>
+        <tbody data-draw="closed-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ptb-section" id="day-trades">
+    <h2 class="ptb-h2">Day trades</h2>
+    <p class="ptb-note">Opened and closed the same day: at most 2 a day, $500 combined. Exits are checked at about 14:30 and 15:45 New York time, not continuously. Kept separate from the totals above.</p>
+    <p class="ptb-note" data-draw="dt-summary" data-source="daytrade_summary"></p>
+    <div class="ptb-empty" id="dt-empty" hidden>No day trades yet. The weekday run opens one only when it finds a catalyst dated that day.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="dt-table" hidden data-source="daytrade_view" data-row-key="trade_id" aria-label="Day trades">
+        <thead><tr>
+          <th data-field="label">Contract</th>
+          <th data-field="day">Day</th>
+          <th data-field="times">Open → close (ET)</th>
+          <th data-field="state">Status</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="exit_price">Exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th class="num" data-field="pnl_pct">P&amp;L %</th>
+        </tr></thead>
+        <tbody data-draw="dt-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="ptb-foot" id="notes">
+    <summary>How these numbers are made</summary>
+    <ul>
+      <li>Every trade is a paper trade: no broker is connected and no real orders are placed.</li>
+      <li>Entries are recorded at the ask and exits at the bid, the prices a real order would likely get.</li>
+      <li>Open-trade P&amp;L uses the latest bid from Yahoo Finance, refreshed by the weekday run on the Mac. Quotes are delayed and only as fresh as the last run.</li>
+      <li>Est. win odds is the model's probability that the stock finishes beyond breakeven at the planned exit, from the option's own implied volatility.</li>
+    </ul>
+  </details>
+</div>
+      </div>
+      <div class="mdo-led" aria-hidden="true"></div>
+    </div>
+  </div>
+  <section class="mdo-floor" id="md-rounds" aria-label="The MD's rounds">
+    <div class="mdo-head"><span>The MD's rounds</span><span class="mdo-pill dash-skeleton" data-draw="md-pill" data-source="md_checks">—</span></div>
+    <div class="mdo-props" aria-hidden="true">
+      <div class="mdo-prop is-plant at-4"><svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg></div>
+      <div class="mdo-prop is-cabinet at-21"><svg viewBox="0 0 30 46"><rect width="30" height="46" rx="2" fill="#5d6670"/><rect x="2" y="2" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="16.5" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="31" width="26" height="13" rx="1" fill="#6c7680"/><g fill="#c9ced3"><rect x="11" y="7" width="8" height="2" rx="1"/><rect x="11" y="21.5" width="8" height="2" rx="1"/><rect x="11" y="36" width="8" height="2" rx="1"/></g></svg></div>
+      <div class="mdo-prop is-cooler at-40"><svg viewBox="0 0 22 52"><path d="M4 2h14l1 16H3z" fill="#7cc4e8" opacity=".85"/><rect x="6" y="0" width="10" height="3" rx="1" fill="#5aa2c6"/><rect x="2" y="18" width="18" height="34" rx="2" fill="#dfe3e7"/><rect x="5" y="24" width="4" height="3" fill="#3b82f6"/><rect x="13" y="24" width="4" height="3" fill="#ef4444"/><rect x="4" y="34" width="14" height="1.5" fill="#b9c0c7"/></svg></div>
+      <div class="mdo-prop is-printer at-60"><svg viewBox="0 0 38 34"><rect x="6" y="20" width="26" height="14" fill="#3b424b"/><rect x="1" y="7" width="36" height="14" rx="2" fill="#c7ccd1"/><rect x="8" y="0" width="22" height="8" fill="#f4f4f2"/><rect x="5" y="17" width="28" height="2" fill="#8d959d"/><circle cx="31" cy="11" r="1.4" fill="#22c55e"/></svg></div>
+      <div class="mdo-prop is-coffee at-80"><svg viewBox="0 0 44 44"><rect x="0" y="30" width="44" height="14" fill="#3a2c22"/><rect x="0" y="28" width="44" height="3" fill="#4d3b2d"/><rect x="9" y="4" width="22" height="24" rx="2" fill="#2b3036"/><rect x="11" y="6" width="18" height="7" rx="1" fill="#16191d"/><circle cx="25" cy="9.5" r="1.5" fill="#f5a524"/><rect x="15" y="15" width="10" height="3" fill="#16191d"/><rect x="16" y="21" width="8" height="7" rx="1" fill="#efe9e0"/><rect x="34" y="21" width="6" height="7" rx="1" fill="#efe9e0"/><path d="M19 18v3" stroke="#6b3f22" stroke-width="1.2"/></svg></div>
+      <div class="mdo-prop is-plant at-96"><svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg></div>
+    </div>
+    <div class="mdo-floor-draw" data-draw="md-floor" data-source="md_checks"></div>
+  </section>
+</div>
+
+<script>
+  const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`;
+
+  dash.calc('summary', {
+    inputs: ['trades', 'marks'],
+    title: 'Overall P&L',
+    description: 'Realized P&L of closed trades plus unrealized P&L of open trades marked at the latest bid.',
+    fn: (trades, marks) => {
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      const closed = trades.filter((t) => t.status === 'CLOSED');
+      const open = trades.filter((t) => t.status === 'OPEN');
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const realized = closed.reduce((s, t) => s + (n(t.pnl_usd) ?? 0), 0);
+      let unrealized = 0;
+      let priced = 0;
+      open.forEach((t) => { const v = n(markBy.get(t.trade_id)?.unrealized_pnl_usd); if (v !== null) { unrealized += v; priced += 1; } });
+      const wins = closed.filter((t) => (n(t.pnl_usd) ?? 0) > 0).length;
+      return [{
+        total_pnl: Math.round((realized + unrealized) * 100) / 100,
+        realized_pnl: Math.round(realized * 100) / 100,
+        unrealized_pnl: Math.round(unrealized * 100) / 100,
+        open_count: open.length,
+        priced_open: priced,
+        closed_count: closed.length,
+        wins,
+        win_rate: closed.length ? Math.round(wins / closed.length * 1000) / 10 : null,
+        capital_at_risk: open.reduce((s, t) => s + (n(t.cost_usd) ?? 0), 0),
+      }];
+    },
+  });
+
+  dash.calc('open_view', {
+    inputs: ['trades', 'marks'],
+    title: 'Open trades at the latest bid',
+    description: 'Each open trade joined with its latest bid, P&L at that bid and days left to its planned exit.',
+    fn: (trades, marks) => {
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+      return trades.filter((t) => t.status === 'OPEN').map((t) => {
+        const m = markBy.get(t.trade_id) || {};
+        const exit = new Date(t.planned_exit_date + 'T00:00:00Z');
+        return {
+          trade_id: t.trade_id,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+          type: t.type,
+          cost_usd: n(t.cost_usd),
+          entry_price: n(t.entry_price),
+          bid: n(m.bid),
+          pnl_usd: n(m.unrealized_pnl_usd),
+          pnl_pct: n(m.unrealized_pnl_pct),
+          breakeven: n(t.breakeven),
+          est_prob_profit: n(t.est_prob_profit) === null ? null : Math.round(n(t.est_prob_profit) * 1000) / 10,
+          planned_exit_date: t.planned_exit_date,
+          days_to_exit: Math.round((exit - today) / 86400000),
+          catalyst: t.catalyst,
+          thesis: t.thesis,
+          price_note: m.status_note || 'no mark yet',
+        };
+      });
+    },
+  });
+
+  dash.calc('closed_view', {
+    inputs: ['trades'],
+    title: 'Closed trades',
+    description: 'Trades that have been closed, with their recorded exit and P&L.',
+    fn: (trades) => trades.filter((t) => t.status === 'CLOSED').map((t) => ({
+      trade_id: t.trade_id,
+      label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+      open_day: String(t.open_date).slice(0, 10),
+      close_date: String(t.close_date).slice(0, 10),
+      exit_reason: t.exit_reason,
+      entry_price: Number(t.entry_price),
+      exit_price: Number(t.exit_price),
+      pnl_usd: Number(t.pnl_usd),
+      pnl_pct: Number(t.pnl_pct),
+    })),
+  });
+
+  dash.calc('pnl_by_trade', {
+    inputs: ['trades', 'marks'],
+    title: 'P&L by trade',
+    description: 'Realized P&L for closed trades, unrealized P&L at the latest bid for open ones.',
+    fn: (trades, marks) => {
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      return trades.map((t) => {
+        const closed = t.status === 'CLOSED';
+        const raw = closed ? t.pnl_usd : markBy.get(t.trade_id)?.unrealized_pnl_usd;
+        return {
+          trade_id: t.trade_id,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`,
+          state: closed ? 'closed' : 'open',
+          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw),
+        };
+      }).filter((r) => r.pnl_usd !== null && !isNaN(r.pnl_usd));
+    },
+  });
+
+  window.ptb = {
+    money: (v) => v === null || v === undefined ? '—' : d3.format('+$,.2f')(v).replace('+$0.00', '$0.00'),
+    plain: (v) => v === null || v === undefined ? '—' : d3.format('$,.0f')(v),
+    tone: (el, v) => { el.classList.toggle('is-up', v > 0); el.classList.toggle('is-down', v < 0); },
+    row: (id) => { const s = dash.data(id); return s.status === 'ok' && s.data && s.data[0] ? s.data[0] : null; },
+  };
+</script>
+
+<script>
+  const moneyDraw = (field, toned) => (el) => {
+    const r = ptb.row('summary');
+    el.classList.remove('dash-skeleton');
+    el.textContent = r ? ptb.money(r[field]) : '—';
+    if (toned) ptb.tone(el, r ? r[field] : 0);
+  };
+  dash.draw('total', moneyDraw('total_pnl', true));
+  dash.draw('lede-total', moneyDraw('total_pnl', true));
+  dash.draw('realized', moneyDraw('realized_pnl', true));
+  dash.draw('lede-realized', moneyDraw('realized_pnl', false));
+  dash.draw('lede-unrealized', moneyDraw('unrealized_pnl', false));
+  dash.draw('closed-count', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.closed_count) : '—'; });
+  dash.draw('open-count', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.open_count) : '—'; });
+  dash.draw('at-risk', (el) => { const r = ptb.row('summary'); el.textContent = r ? ptb.plain(r.capital_at_risk) : '—'; });
+  dash.draw('winrate', (el) => {
+    const r = ptb.row('summary');
+    el.textContent = !r ? '—' : (r.win_rate === null ? 'n/a' : `${r.win_rate}%`);
+  });
+  dash.draw('asof', (el) => {
+    const s = dash.data('marks');
+    const v = s.status === 'ok' && s.data[0] ? s.data[0].as_of : null;
+    if (!v) { el.textContent = '—'; return; }
+    const d = new Date(v);
+    el.textContent = isNaN(d) ? v : d3.timeFormat('%a %-d %b, %H:%M')(d);
+  });
+  dash.onData(() => {
+    const s = dash.data('closed_view');
+    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
+    document.querySelectorAll('#closed-table').forEach((el) => { el.hidden = !has; });
+    document.querySelectorAll('#closed-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
+  });
+</script>
+
+<script>
+  dash.draw('closed-rows', (tbody) => {
+    const s = dash.data('closed_view');
+    const rows = s.status === 'ok' && s.data ? s.data : [];
+    tbody.replaceChildren();
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.trade_id);
+      const cells = [
+        [r.label, ''], [r.open_day, ''], [r.close_date, ''], [r.exit_reason, ''],
+        [d3.format('$.2f')(r.entry_price), 'num'], [d3.format('$.2f')(r.exit_price), 'num'],
+        [ptb.money(r.pnl_usd), 'num tone'], [d3.format('+.1f')(r.pnl_pct) + '%', 'num tone'],
+      ];
+      cells.forEach(([text, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls.includes('num')) td.className = 'num';
+        if (cls.includes('tone')) ptb.tone(td, r.pnl_usd);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+</script>
+
+<script>
+  dash.draw('open-cards', (wrap) => {
+    const s = dash.data('open_view');
+    wrap.replaceChildren();
+    if (s.status !== 'ok') { wrap.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    if (!s.data.length) {
+      const e = document.createElement('div');
+      e.className = 'ptb-empty';
+      e.textContent = 'No open trades right now. New picks are added by the weekday run when one passes every rule.';
+      wrap.appendChild(e);
+      return;
+    }
+    const mk = (tag, cls, text, field, id) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      if (field) { el.dataset.source = 'open_view'; el.dataset.field = field; el.dataset.where = 'trade_id=' + encodeURIComponent(id); }
+      return el;
+    };
+    s.data.forEach((t) => {
+      const card = mk('article', 'ptb-card');
+      card.id = 'trade-' + t.trade_id;
+      const top = mk('div', 'ptb-card-top');
+      top.append(mk('span', 'ptb-contract', t.label, 'label', t.trade_id));
+      const side = mk('span', 'ptb-side', t.type === 'call' ? 'Call · up' : 'Put · down');
+      side.style.color = t.type === 'call' ? 'var(--color-ok)' : 'var(--color-bad)';
+      top.append(side);
+      card.append(top);
+
+      const pnl = mk('div', 'ptb-pnl');
+      if (t.pnl_usd === null) {
+        pnl.textContent = 'Price unavailable';
+        pnl.style.fontSize = 'var(--cds-font-size-body)';
+      } else {
+        const a = mk('span', '', ptb.money(t.pnl_usd), 'pnl_usd', t.trade_id);
+        const b = mk('span', 'ptb-sub', ` (${d3.format('+.1f')(t.pnl_pct)}%)`, 'pnl_pct', t.trade_id);
+        ptb.tone(a, t.pnl_usd);
+        pnl.append(a, b);
+      }
+      card.append(pnl);
+
+      // stop (-50%) .. target (+100%) range
+      const range = mk('div', 'ptb-range');
+      const bar = mk('div', 'ptb-range-bar');
+      bar.setAttribute('role', 'img');
+      const lo = -50, hi = 100;
+      const pos = (v) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))}%`;
+      const zero = mk('div', 'ptb-range-zero');
+      zero.style.left = pos(0);
+      bar.append(zero);
+      if (t.pnl_pct !== null) {
+        const dot = mk('div', 'ptb-range-dot');
+        dot.style.left = pos(t.pnl_pct);
+        dot.style.background = t.pnl_pct >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+        bar.append(dot);
+        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −50% stop to the +100% target`);
+      }
+      const ends = mk('div', 'ptb-range-ends');
+      ends.append(mk('span', '', 'Stop −50%'), mk('span', '', 'Entry'), mk('span', '', 'Target +100%'));
+      range.append(bar, ends);
+      card.append(range);
+
+      const kv = mk('div', 'ptb-kv');
+      const pair = (k, v, field) => { const d = mk('div'); d.append(mk('span', '', k), mk('b', '', v, field, t.trade_id)); return d; };
+      kv.append(
+        pair('Paid', d3.format('$.2f')(t.entry_price), 'entry_price'),
+        pair('Bid now', t.bid === null ? '—' : d3.format('$.2f')(t.bid), 'bid'),
+        pair('Cost', ptb.plain(t.cost_usd), 'cost_usd'),
+        pair('Breakeven', d3.format('$,.2f')(t.breakeven), 'breakeven'),
+        pair('Est. win odds', t.est_prob_profit === null ? '—' : `${t.est_prob_profit}%`, 'est_prob_profit'),
+        pair('Exit by', `${t.planned_exit_date.slice(5)} (${t.days_to_exit}d)`, 'planned_exit_date'),
+      );
+      card.append(kv);
+      card.append(mk('p', 'ptb-catalyst', 'Catalyst: ' + (t.catalyst || '—')));
+      card.append(mk('p', 'ptb-thesis', t.thesis || ''));
+      wrap.append(card);
+    });
+  });
+</script>
+
+<script>
+  dash.draw('pnl-chart', (box) => {
+    const s = dash.data('pnl_by_trade');
+    box.replaceChildren();
+    if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    const rows = s.data.slice().sort((a, b) => b.pnl_usd - a.pnl_usd);
+    if (!rows.length) { box.textContent = 'No priced trades yet.'; return; }
+    const W = Math.max(280, box.clientWidth || 600);
+    const rowH = 30;
+    const H = rows.length * rowH + 28;
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', 'Profit or loss in dollars for each trade');
+    // measure the widest label
+    const probe = svg.append('text').text(rows.reduce((a, r) => (r.label.length > a.length ? r.label : a), ''));
+    const labW = (probe.node().getComputedTextLength() || 90) + 10;
+    probe.remove();
+    const valPad = 70;
+    const ext = d3.max(rows, (r) => Math.abs(r.pnl_usd)) || 1;
+    const x = d3.scaleLinear().domain([-ext, ext]).nice().range([labW + valPad, W - valPad]);
+    const y = d3.scaleBand().domain(rows.map((r) => r.trade_id)).range([4, H - 24]).padding(0.3);
+    svg.append('g').attr('transform', `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 140))).tickFormat(d3.format('$,.0f')))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)').attr('y2', -(H - 26)); });
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H - 22).style('stroke', 'var(--cds-chart-reference)');
+    const tip = d3.select(box).append('div').attr('class', 'ptb-tip').style('opacity', 0);
+    const g = svg.selectAll('g.bar').data(rows).join('g').attr('class', 'bar');
+    g.append('text').attr('x', 0).attr('y', (r) => y(r.trade_id) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => r.label + (r.state === 'open' ? '' : ' ✓'));
+    g.append('rect')
+      .attr('x', (r) => Math.min(x(0), x(r.pnl_usd))).attr('y', (r) => y(r.trade_id))
+      .attr('width', (r) => Math.max(1, Math.abs(x(r.pnl_usd) - x(0)))).attr('height', y.bandwidth()).attr('rx', 3)
+      .style('fill', (r) => (r.pnl_usd >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'))
+      .style('opacity', (r) => (r.state === 'open' ? 0.75 : 1));
+    g.append('text')
+      .attr('x', (r) => (r.pnl_usd >= 0 ? x(r.pnl_usd) + 6 : x(r.pnl_usd) - 6))
+      .attr('text-anchor', (r) => (r.pnl_usd >= 0 ? 'start' : 'end'))
+      .attr('y', (r) => y(r.trade_id) + y.bandwidth() / 2).attr('dy', '0.35em')
+      .text((r) => ptb.money(r.pnl_usd));
+    g.on('pointerenter pointermove', (ev, r) => {
+      const [mx, my] = d3.pointer(ev, box);
+      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : 'closed'} · ${ptb.money(r.pnl_usd)}`)
+        .style('left', Math.min(mx + 12, box.clientWidth - 220) + 'px').style('top', (my + 12) + 'px');
+    }).on('pointerleave', () => tip.style('opacity', 0));
+  });
+</script>
+
+<script>
+  dash.draw('pnl-history', (box) => {
+    const s = dash.data('history');
+    box.replaceChildren();
+    if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    // Skip snapshots that priced only some open trades: their total would be wrong.
+    const pts = s.data.filter((r) => Number(r.priced_open) >= Number(r.open_count))
+      .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl), src: r.source }))
+      .filter((p) => !isNaN(p.t) && !isNaN(p.v)).sort((a, b) => a.t - b.t);
+    if (!pts.length) { box.textContent = 'No snapshots yet.'; return; }
+    const W = Math.max(280, box.clientWidth || 600);
+    const H = 220;
+    const m = { t: 16, r: 64, b: 26, l: 8 };
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', `Total P&L over time, latest ${ptb.money(pts[pts.length - 1].v)}`);
+    const lo = Math.min(0, d3.min(pts, (p) => p.v));
+    const hi = Math.max(0, d3.max(pts, (p) => p.v));
+    const pad = Math.max(10, (hi - lo) * 0.12);
+    const y = d3.scaleLinear().domain([lo - pad, hi + pad]).nice().range([H - m.b, m.t]);
+    const yTicks = y.ticks(4);
+    const probe = svg.append('text').text(d3.format('$,.0f')(yTicks.reduce((a, b) => (String(Math.round(b)).length > String(Math.round(a)).length ? b : a), 0)));
+    m.l = (probe.node().getComputedTextLength() || 40) + 12;
+    probe.remove();
+    const t0 = pts[0].t, t1 = pts.length > 1 ? pts[pts.length - 1].t : new Date(+pts[0].t + 86400000);
+    const x = d3.scaleTime().domain([t0, t1]).range([m.l, W - m.r]);
+    svg.append('g').selectAll('line').data(yTicks).join('line')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yTicks).join('text')
+      .attr('x', m.l - 8).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d3.format('$,.0f')(d));
+    const days = (t1 - t0) / 86400000;
+    const xt = x.ticks(days < 10 ? d3.timeDay.every(1) : Math.max(2, Math.floor(W / 120)));
+    svg.append('g').selectAll('text').data(xt).join('text')
+      .attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => d3.timeFormat('%-d %b')(d));
+    const uid = 'ptbh' + Math.random().toString(36).slice(2, 8);
+    const defs = svg.append('defs');
+    defs.append('clipPath').attr('id', uid + 'up').append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', y(0));
+    defs.append('clipPath').attr('id', uid + 'dn').append('rect').attr('x', 0).attr('y', y(0)).attr('width', W).attr('height', H - y(0));
+    const area = d3.area().x((p) => x(p.t)).y0(y(0)).y1((p) => y(p.v));
+    const line = d3.line().x((p) => x(p.t)).y((p) => y(p.v));
+    [['up', 'var(--color-ok)'], ['dn', 'var(--color-bad)']].forEach(([k, c]) => {
+      const g = svg.append('g').attr('clip-path', `url(#${uid}${k})`);
+      g.append('path').datum(pts).attr('d', area).style('fill', c).style('opacity', 0.18);
+      g.append('path').datum(pts).attr('d', line).style('fill', 'none').style('stroke', c).style('stroke-width', 2.5);
+    });
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0))
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    svg.selectAll('circle.pt').data(pts).join('circle').attr('class', 'pt')
+      .attr('cx', (p) => x(p.t)).attr('cy', (p) => y(p.v)).attr('r', (p, i) => (i === pts.length - 1 ? 5 : 3))
+      .style('fill', (p) => (p.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)')).style('stroke', '#000').style('stroke-width', 1.5);
+    const last = pts[pts.length - 1];
+    svg.append('text').attr('x', x(last.t) + 9).attr('y', y(last.v)).attr('dy', '0.35em')
+      .style('fill', last.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)').style('font-weight', 600)
+      .text(ptb.money(last.v));
+    const tip = d3.select(box).append('div').attr('class', 'ptb-tip').style('opacity', 0);
+    const fmt = d3.timeFormat('%a %-d %b, %H:%M');
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - m.b)
+      .style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const t = x.invert(px);
+        const p = pts.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+        const [bx, by] = d3.pointer(ev, box);
+        tip.style('opacity', 1).text(`${fmt(p.t)} · ${ptb.money(p.v)}`)
+          .style('left', Math.min(bx + 12, box.clientWidth - 200) + 'px').style('top', (by + 12) + 'px');
+      })
+      .on('pointerleave', () => tip.style('opacity', 0));
+  });
+</script>
+
+<script>
+  dash.calc('daytrade_view', {
+    inputs: ['daytrades'],
+    title: 'Day trades',
+    description: 'Every same-day paper trade from daytrades.csv, newest first.',
+    fn: (rows) => rows.map((t) => {
+      const closed = t.status === 'CLOSED';
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      return {
+        trade_id: t.trade_id,
+        label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+        day: String(t.open_date).slice(0, 10),
+        times: `${t.open_time_et || '?'} → ${closed ? (t.close_time_et || '?') : 'open'}`,
+        state: closed ? (t.exit_reason || 'closed') : 'OPEN',
+        entry_price: n(t.entry_price),
+        exit_price: closed ? n(t.exit_price) : null,
+        pnl_usd: closed ? n(t.pnl_usd) : null,
+        pnl_pct: closed ? n(t.pnl_pct) : null,
+      };
+    }).sort((a, b) => String(b.trade_id).localeCompare(String(a.trade_id))),
+  });
+  dash.calc('daytrade_summary', {
+    inputs: ['daytrades'],
+    title: 'Day-trade totals',
+    description: 'Closed day trades: count, win rate and total realized P&L.',
+    fn: (rows) => {
+      const closed = rows.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd)));
+      const pnl = closed.reduce((a, t) => a + Number(t.pnl_usd), 0);
+      const wins = closed.filter((t) => Number(t.pnl_usd) > 0).length;
+      return [{ closed: closed.length, open: rows.filter((t) => t.status === 'OPEN').length,
+                win_rate: closed.length ? Math.round(100 * wins / closed.length) : null,
+                total_pnl: Math.round(pnl * 100) / 100 }];
+    },
+  });
+  dash.onData(() => {
+    const s = dash.data('daytrade_view');
+    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
+    document.querySelectorAll('#dt-table').forEach((el) => { el.hidden = !has; });
+    document.querySelectorAll('#dt-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
+  });
+  dash.draw('dt-summary', (el) => {
+    const r = ptb.row('daytrade_summary');
+    if (!r) { el.textContent = ''; return; }
+    el.replaceChildren();
+    const pnl = document.createElement('span');
+    pnl.textContent = ptb.money(r.total_pnl);
+    ptb.tone(pnl, r.total_pnl);
+    el.append(`${r.closed} closed, ${r.open} open, win rate ${r.win_rate === null ? 'n/a' : r.win_rate + '%'}, day-trade P&L `, pnl);
+  });
+  dash.draw('dt-rows', (tbody) => {
+    const s = dash.data('daytrade_view');
+    const rows = s.status === 'ok' && s.data ? s.data : [];
+    tbody.replaceChildren();
+    const f2 = (v) => v === null ? '—' : d3.format('$.2f')(v);
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.trade_id);
+      [[r.label, ''], [r.day, ''], [r.times, ''], [r.state, ''],
+       [f2(r.entry_price), 'num'], [f2(r.exit_price), 'num'],
+       [r.pnl_usd === null ? '—' : ptb.money(r.pnl_usd), 'num tone'],
+       [r.pnl_pct === null ? '—' : d3.format('+.1f')(r.pnl_pct) + '%', 'num tone']].forEach(([text, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls.includes('num')) td.className = 'num';
+        if (cls.includes('tone') && r.pnl_usd !== null) ptb.tone(td, r.pnl_usd);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+</script>
+
+
+<script>
+  /* The MD's rounds. Fixed desk limits (CLAUDE.md desk rules), one constant each. */
+  const MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20 };
+  const mdNum = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const mdTime = (s) => { const t = String(s); return new Date(/^\d{4}-\d{2}-\d{2}$/.test(t) ? t + 'T21:00:00Z' : t); };
+  const MD_RANK = { bad: 0, warn: 1, ok: 2 };
+
+  dash.calc('md_checks', {
+    inputs: ['trades', 'marks', 'history', 'daytrades'],
+    title: "The MD's rounds",
+    description: 'What the MD checks on the floor: open positions, premium at risk, drawdown, direction, and each open trade against its stop and target.',
+    fn: (trades, marks, history, daytrades) => {
+      const usd = d3.format('$,.0f'), f2 = d3.format('.2f'), sp = d3.format('+.0%'), p1 = d3.format('.1%');
+      const open = trades.filter((t) => t.status === 'OPEN');
+      const dOpen = daytrades.filter((t) => t.status === 'OPEN');
+      const dClosed = daytrades.filter((t) => t.status === 'CLOSED');
+      const closed = trades.filter((t) => t.status === 'CLOSED').concat(dClosed);
+      const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`;
+      const out = [];
+
+      const n = open.length;
+      out.push({ key: 'book', tag: 'Book', level: n >= MD.maxOpen ? 'warn' : 'ok',
+        text: n >= MD.maxOpen ? `${n} of ${MD.maxOpen} seats filled. No new swing trade until one closes.`
+          : `${n} of ${MD.maxOpen} positions open. Room for ${MD.maxOpen - n} more, if the screen earns it.` });
+
+      const risk = open.concat(dOpen).reduce((a, t) => a + (mdNum(t.cost_usd) || 0), 0);
+      out.push({ key: 'risk', tag: 'Risk', level: risk > MD.maxRisk ? 'bad' : risk > 0.8 * MD.maxRisk ? 'warn' : 'ok',
+        text: `${usd(risk)} of premium at risk against the ${usd(MD.maxRisk)} cap.` });
+
+      let peak = MD.book, dd = 0, seen = 0;
+      history.forEach((h) => {
+        const oc = mdNum(h.open_count), po = mdNum(h.priced_open), tot = mdNum(h.total_pnl);
+        if (tot === null || (oc !== null && po !== null && po < oc)) return;
+        const at = mdTime(h.as_of);
+        const day = dClosed.reduce((a, d) => a + (mdTime(d.close_date) <= at ? (mdNum(d.pnl_usd) || 0) : 0), 0);
+        const eq = MD.book + tot + day;
+        peak = Math.max(peak, eq); dd = (peak - eq) / peak; seen += 1;
+      });
+      out.push(seen === 0 ? { key: 'dd', tag: 'Drawdown', level: 'warn', text: 'No priced P&L history yet, so no drawdown to check.' }
+        : { key: 'dd', tag: 'Drawdown', level: dd >= MD.kill ? 'bad' : dd >= MD.kill / 2 ? 'warn' : 'ok',
+            text: dd >= MD.kill ? `Down ${p1(dd)} from the peak. Kill switch is on: no new trades.`
+              : dd <= 0 ? 'At the equity peak. Kill switch trips at 15% down.'
+              : `Down ${p1(dd)} from the peak. Kill switch trips at 15%.` });
+
+      const calls = open.filter((t) => t.type === 'call').length, puts = n - calls;
+      if (n >= 3 && (calls === 0 || puts === 0)) {
+        out.push({ key: 'dir', tag: 'Direction', level: 'warn',
+          text: `All ${n} open trades are ${calls ? 'calls' : 'puts'}. One move against us hits every one of them.` });
+      } else if (n > 0) {
+        out.push({ key: 'dir', tag: 'Direction', level: 'ok', text: `${calls} ${calls === 1 ? 'call' : 'calls'}, ${puts} ${puts === 1 ? 'put' : 'puts'}. The book isn't one bet.` });
+      }
+
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const today = new Date(); today.setUTCHours(0, 0, 0, 0);
+      open.forEach((t) => {
+        const m = markBy.get(t.trade_id), bid = mdNum(m?.bid), entry = mdNum(t.entry_price);
+        const stop = mdNum(t.stop_price), target = mdNum(t.target_exit_price);
+        const exit = new Date(String(t.planned_exit_date).slice(0, 10) + 'T00:00:00Z');
+        const days = Math.round((exit - today) / 864e5);
+        const when = days <= 0 ? 'Planned exit is today.' : `${days} ${days === 1 ? 'day' : 'days'} to the planned exit.`;
+        let level = 'ok', text;
+        if (bid === null || !entry) { level = 'warn'; text = "No bid on the last mark, so I can't check the stop."; }
+        else if (stop !== null && bid <= stop) { level = 'bad'; text = `Bid ${f2(bid)} is through the ${f2(stop)} stop. The next check closes it.`; }
+        else if (target !== null && bid >= target) { text = `Bid ${f2(bid)} is at the ${f2(target)} target. The next check takes the win.`; }
+        else if (stop !== null && bid <= stop * 1.15) { level = 'warn'; text = `Bid ${f2(bid)}, ${sp(bid / entry - 1)}. Close to the ${f2(stop)} stop. ${when}`; }
+        else { text = `Bid ${f2(bid)}, ${sp(bid / entry - 1)}. Stop ${f2(stop)}, target ${f2(target)}. ${when}`; }
+        if (level === 'ok' && days <= 0) level = 'warn';
+        out.push({ key: t.trade_id, tag: label(t), level, text });
+      });
+      dOpen.forEach((t) => out.push({ key: t.trade_id, tag: `Day ${t.ticker}`, level: 'warn', text: `${label(t)} day trade is open. It must be flat by 15:45 ET.` }));
+
+      const wins = closed.filter((t) => (mdNum(t.pnl_usd) || 0) > 0).length;
+      out.push({ key: 'record', tag: 'Record', level: 'ok',
+        text: `${closed.length} closed, ${wins} won. No verdict on the strategy before ${MD.judgeAt} closed trades.` });
+
+      return out.map((r, i) => ({ ...r, order: i })).sort((a, b) => (MD_RANK[a.level] - MD_RANK[b.level]) || (a.order - b.order));
+    },
+  });
+
+  dash.draw('md-pill', (el) => {
+    const s = dash.data('md_checks');
+    el.classList.remove('is-ok', 'is-warn', 'is-bad', 'dash-skeleton');
+    if (s.status !== 'ok' || !s.data) { el.textContent = s.status === 'error' ? "Checks didn't load" : '—'; return; }
+    const bad = s.data.filter((r) => r.level === 'bad').length, warn = s.data.filter((r) => r.level === 'warn').length;
+    el.textContent = bad ? `${bad} need${bad === 1 ? 's' : ''} action` : warn ? `${warn} to watch` : 'On plan';
+    el.classList.add(bad ? 'is-bad' : warn ? 'is-warn' : 'is-ok');
+  });
+
+  const MD_SVG = '<svg viewBox="0 0 40 66" role="img" aria-label="The MD">'
+    + '<ellipse cx="20" cy="64" rx="11" ry="2" fill="#000" opacity=".45"/>'
+    + '<g class="mdo-leg-b"><rect x="14.5" y="40" width="5" height="21" rx="1.5" fill="#1b1f25"/><rect x="13.5" y="59.5" width="8" height="4" rx="1.5" fill="#0b0d10"/></g>'
+    + '<g class="mdo-leg-a"><rect x="20.5" y="40" width="5" height="21" rx="1.5" fill="#262b33"/><rect x="20" y="59.5" width="8.5" height="4" rx="1.5" fill="#0e1014"/></g>'
+    + '<g class="mdo-body">'
+    + '<rect x="11" y="20" width="18" height="23" rx="4" fill="#1f2f4d"/>'
+    + '<polygon points="16.5,20 23.5,20 20,28.5" fill="#eef0f2"/>'
+    + '<polygon points="19.2,21.5 20.8,21.5 21.6,30 20,32.5 18.4,30" fill="#9e2a2f"/>'
+    + '<rect x="10" y="22" width="4.5" height="15" rx="2" fill="#1a2842"/>'
+    + '<rect x="24.5" y="22" width="4.5" height="13" rx="2" fill="#1a2842" transform="rotate(-28 26.7 23)"/>'
+    + '<rect x="27" y="25" width="9" height="12.5" rx="1.5" fill="#2b3138"/><rect x="28" y="26.2" width="7" height="10" rx=".8" fill="#7fd09c" opacity=".85"/>'
+    + '<path d="M29 29h5M29 31h3.5M29 33h4.5" stroke="#1b4d31" stroke-width=".8"/>'
+    + '<circle cx="28" cy="33" r="2" fill="#d9ad8a"/>'
+    + '<rect x="18" y="16" width="4" height="5" fill="#d9ad8a"/>'
+    + '<circle cx="20" cy="11" r="7" fill="#e3b995"/>'
+    + '<path d="M13 11 Q12.6 3.2 20 3.4 Q27.4 3.2 27 10.2 Q25.6 7 20.5 6.6 Q15 6.8 13 11Z" fill="#c3c7cc"/>'
+    + '<rect x="21.6" y="9.4" width="4.2" height="2.8" rx="1" fill="none" stroke="#1d2126" stroke-width=".8"/>'
+    + '<path d="M22.5 14.8h2.6" stroke="#8a5d48" stroke-width=".8" stroke-linecap="round"/>'
+    + '</g></svg>';
+
+  dash.draw('md-floor', {
+    mount(el) {
+      const moving = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+      const desks = document.createElement('div');
+      const md = document.createElement('div'); md.className = 'mdo-md'; md.innerHTML = MD_SVG;
+      const bubble = document.createElement('div'); bubble.className = 'mdo-bubble'; bubble.hidden = true;
+      const bTag = document.createElement('b'), bText = document.createElement('span'); bubble.append(bTag, bText);
+      const sr = document.createElement('ul'); sr.className = 'mdo-sr';
+      el.append(desks, md, bubble, sr);
+      const S = { rows: [], desks: [], idx: -1, x: 40, target: 40, phase: 'idle', until: 0, last: 0, raf: 0, onBreak: false, breaks: 0 };
+      const BREAK_LINES = ['Coffee. Then another round.', 'Refill, then back to the book.', 'Two minutes off the floor. The stops stay where they are.'];
+      const coffeeX = () => (el.clientWidth || 600) * 0.80;
+
+      const deskX = (i, n, w) => n <= 1 ? w / 2 : 34 + i * (Math.max(w - 68, 0) / (n - 1));
+      S.layout = () => {
+        const w = el.clientWidth || 600;
+        S.desks.forEach((d, i) => { d.x = deskX(i, S.desks.length, w); d.el.style.left = d.x + 'px'; });
+        if (S.phase !== 'walk' && S.onBreak) { S.x = coffeeX(); S.target = S.x; }
+        else if (S.phase !== 'walk' && S.desks[S.idx]) { S.x = S.desks[S.idx].x; S.target = S.x; }
+        md.style.left = S.x + 'px';
+        if (!bubble.hidden) S.place();
+      };
+      S.place = () => {
+        const w = el.clientWidth || 600, bw = bubble.offsetWidth || 240;
+        bubble.style.left = Math.max(8, Math.min(S.x - bw / 2, w - bw - 8)) + 'px';
+      };
+      S.set = (rows) => {
+        const keep = S.rows[S.idx]?.key;
+        S.rows = rows;
+        desks.replaceChildren(); S.desks = [];
+        rows.forEach((r) => {
+          const d = document.createElement('div'); d.className = `mdo-desk is-${r.level}`;
+          const mon = document.createElement('div'); mon.className = 'mdo-mon';
+          const tab = document.createElement('div'); tab.className = 'mdo-table';
+          const tag = document.createElement('div'); tag.className = 'mdo-tag'; tag.textContent = r.tag;
+          d.append(mon, tab, tag); desks.append(d); S.desks.push({ el: d, x: 0 });
+        });
+        sr.replaceChildren(...rows.map((r) => { const li = document.createElement('li'); li.textContent = `${r.tag}: ${r.text}`; return li; }));
+        const again = rows.findIndex((r) => r.key === keep);
+        S.idx = again >= 0 ? again : -1;
+        S.layout();
+        if (S.idx >= 0 && S.phase === 'talk' && !S.onBreak) S.say(); else if (S.phase === 'idle') S.next();
+      };
+      S.say = () => {
+        const r = S.rows[S.idx]; if (!r) return;
+        S.desks.forEach((d, i) => d.el.classList.toggle('is-active', i === S.idx));
+        bubble.className = `mdo-bubble is-${r.level}`;
+        bTag.textContent = r.tag; bText.textContent = r.text; bubble.hidden = false; S.place();
+      };
+      S.sayBreak = () => {
+        S.desks.forEach((d) => d.el.classList.remove('is-active'));
+        bubble.className = 'mdo-bubble is-break';
+        bTag.textContent = 'Break'; bText.textContent = BREAK_LINES[(S.breaks - 1) % BREAK_LINES.length]; bubble.hidden = false; S.place();
+      };
+      S.next = () => {
+        if (!S.rows.length) { S.phase = 'idle'; return; }
+        if (!S.onBreak && S.idx === S.rows.length - 1) {
+          S.onBreak = true; S.breaks += 1; S.target = coffeeX(); S.phase = 'walk'; bubble.hidden = true;
+          S.desks.forEach((d) => d.el.classList.remove('is-active'));
+          if (!moving) { S.x = S.target; md.style.left = S.x + 'px'; }
+          return;
+        }
+        S.onBreak = false;
+        S.idx = (S.idx + 1) % S.rows.length;
+        S.target = S.desks[S.idx].x; S.phase = 'walk'; bubble.hidden = true;
+        S.desks.forEach((d) => d.el.classList.remove('is-active'));
+        if (!moving) { S.x = S.target; md.style.left = S.x + 'px'; }
+      };
+      const frame = (t) => {
+        const dt = S.last ? Math.min((t - S.last) / 1000, 0.1) : 0; S.last = t;
+        if (S.phase === 'walk') {
+          const step = 70 * dt, gap = S.target - S.x;
+          if (Math.abs(gap) <= step || !moving) {
+            S.x = S.target; S.phase = 'talk'; S.until = t + (moving ? 4600 : 7000); if (S.onBreak) S.sayBreak(); else S.say();
+            md.classList.remove('is-walking');
+          } else {
+            S.x += Math.sign(gap) * step;
+            md.classList.add('is-walking'); md.classList.toggle('is-left', gap < 0);
+          }
+          md.style.left = S.x + 'px';
+        } else if (S.phase === 'talk' && t > S.until) {
+          S.next();
+        }
+        S.raf = requestAnimationFrame(frame);
+      };
+      md.style.left = S.x + 'px';
+      S.raf = requestAnimationFrame(frame);
+      return S;
+    },
+    update(el, S) {
+      const s = dash.data('md_checks');
+      if (s.status === 'ok' && Array.isArray(s.data)) S.set(s.data);
+      else S.layout();
+    },
+    unmount(el, S) { cancelAnimationFrame(S.raf); },
+  });
+
+  dash.draw('ny-face', {
+    mount(el) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 58 58'); svg.setAttribute('role', 'img');
+      const add = (tag, attrs) => { const n = document.createElementNS(ns, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); svg.append(n); return n; };
+      add('circle', { cx: 29, cy: 29, r: 27, fill: '#e9e6df', stroke: '#2b323b', 'stroke-width': 3 });
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; add('line', { x1: 29 + 21 * Math.sin(a), y1: 29 - 21 * Math.cos(a), x2: 29 + 24 * Math.sin(a), y2: 29 - 24 * Math.cos(a), stroke: '#2b323b', 'stroke-width': i % 3 ? 1 : 2 }); }
+      const hr = add('line', { x1: 29, y1: 29, x2: 29, y2: 16, stroke: '#15181c', 'stroke-width': 3, 'stroke-linecap': 'round' });
+      const mn = add('line', { x1: 29, y1: 29, x2: 29, y2: 9, stroke: '#15181c', 'stroke-width': 2, 'stroke-linecap': 'round' });
+      add('circle', { cx: 29, cy: 29, r: 2.2, fill: '#a02626' });
+      el.append(svg);
+      const tick = () => {
+        const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: false })
+          .formatToParts(new Date()).map((x) => [x.type, x.value]));
+        const h = Number(p.hour) % 12, m = Number(p.minute);
+        hr.setAttribute('transform', `rotate(${h * 30 + m / 2} 29 29)`); mn.setAttribute('transform', `rotate(${m * 6} 29 29)`);
+        svg.setAttribute('aria-label', `Wall clock, New York ${Number(p.hour) % 24}:${p.minute}`);
+      };
+      tick();
+      return { id: setInterval(tick, 20000) };
+    },
+    update() {},
+    unmount(el, m) { clearInterval(m.id); },
+  });
+
+  dash.draw('ny-clock', {
+    mount(el) {
+      const tick = () => {
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+          .formatToParts(new Date()).map((p) => [p.type, p.value]));
+        const mins = (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+        const open = !['Sat', 'Sun'].includes(parts.weekday) && mins >= 570 && mins < 960;
+        const state = document.createElement('span'); state.className = open ? 'is-open' : ''; state.textContent = open ? 'Market open' : 'Market closed';
+        el.replaceChildren(`New York ${String(Number(parts.hour) % 24).padStart(2, '0')}:${parts.minute} · `, state);
+      };
+      tick();
+      return { id: setInterval(tick, 20000) };
+    },
+    update() {},
+    unmount(el, m) { clearInterval(m.id); },
+  });
+</script>

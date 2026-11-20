@@ -188,7 +188,7 @@
 <section id="board" class="dsk-view">
 <div class="ptb">
   <header class="ptb-head" id="overview">
-    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Long calls and puts · 1 contract · ≤ $350</span></div>
+    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Long calls and puts · 1 contract · ≤ $350 · hedges may use defined-risk spreads</span></div>
     <h1 class="ptb-title">Paper Trader Board</h1>
     <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="summary" data-field="total_pnl" data-row="0">—</b>: <b data-draw="lede-realized" data-source="summary" data-field="realized_pnl" data-row="0">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="summary" data-field="unrealized_pnl" data-row="0">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
   </header>
@@ -250,6 +250,27 @@
           <th class="num" data-field="pnl_pct">P&amp;L %</th>
         </tr></thead>
         <tbody data-draw="closed-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ptb-section" id="hedges">
+    <h2 class="ptb-h2">Hedges</h2>
+    <p class="ptb-note">Placed by the hedger in the DAILY run, without approval, inside the desk's hedger rules: defined risk only, never a naked short. One row per leg; long legs are marked at the bid, short legs at the ask.</p>
+    <div class="ptb-empty" id="hedges-empty" hidden>No hedges yet. The hedger checks the book every DAILY run and acts only when protection is worth its cost.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="hedges-table" hidden data-source="hedge_view" data-row-key="leg_id" aria-label="Hedge legs">
+        <thead><tr>
+          <th data-field="hedge_id">Hedge</th>
+          <th data-field="parent_id">Protects</th>
+          <th data-field="technique">Technique</th>
+          <th data-field="leg">Leg</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="now_price">Now / exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th data-field="state">Status</th>
+        </tr></thead>
+        <tbody data-draw="hedge-rows"></tbody>
       </table>
     </div>
   </section>
@@ -368,10 +389,10 @@
   const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`;
 
   dash.calc('summary', {
-    inputs: ['trades', 'marks'],
+    inputs: ['trades', 'marks', 'hedges'],
     title: 'Overall P&L',
-    description: 'Realized P&L of closed trades plus unrealized P&L of open trades marked at the latest bid.',
-    fn: (trades, marks) => {
+    description: 'Realized P&L of closed trades and hedge legs plus unrealized P&L of open trades and hedge legs at the latest quotes (long legs at the bid, short legs at the ask). Win rate counts trades only.',
+    fn: (trades, marks, hedges) => {
       const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
       const closed = trades.filter((t) => t.status === 'CLOSED');
       const open = trades.filter((t) => t.status === 'OPEN');
@@ -381,16 +402,21 @@
       let priced = 0;
       open.forEach((t) => { const v = n(markBy.get(t.trade_id)?.unrealized_pnl_usd); if (v !== null) { unrealized += v; priced += 1; } });
       const wins = closed.filter((t) => (n(t.pnl_usd) ?? 0) > 0).length;
+      const hClosed = hedges.filter((h) => h.status === 'CLOSED'), hOpen = hedges.filter((h) => h.status === 'OPEN');
+      const hRealized = hClosed.reduce((s, h) => s + (n(h.pnl_usd) ?? 0), 0);
+      let hUnreal = 0; hOpen.forEach((h) => { const v = n(markBy.get(h.leg_id)?.unrealized_pnl_usd); if (v !== null) hUnreal += v; });
+      const net = new Map(); hOpen.forEach((h) => net.set(h.hedge_id, (net.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (n(h.entry_price) ?? 0) * 100 * (n(h.qty) ?? 1)));
+      const hRisk = [...net.values()].reduce((s, v) => s + Math.max(v, 0), 0);
       return [{
-        total_pnl: Math.round((realized + unrealized) * 100) / 100,
-        realized_pnl: Math.round(realized * 100) / 100,
-        unrealized_pnl: Math.round(unrealized * 100) / 100,
+        total_pnl: Math.round((realized + unrealized + hRealized + hUnreal) * 100) / 100,
+        realized_pnl: Math.round((realized + hRealized) * 100) / 100,
+        unrealized_pnl: Math.round((unrealized + hUnreal) * 100) / 100,
         open_count: open.length,
         priced_open: priced,
         closed_count: closed.length,
         wins,
         win_rate: closed.length ? Math.round(wins / closed.length * 1000) / 10 : null,
-        capital_at_risk: open.reduce((s, t) => s + (n(t.cost_usd) ?? 0), 0),
+        capital_at_risk: open.reduce((s, t) => s + (n(t.cost_usd) ?? 0), 0) + hRisk,
       }];
     },
   });
@@ -797,6 +823,54 @@
 
 
 <script>
+  dash.calc('hedge_view', {
+    inputs: ['hedges', 'marks'],
+    title: 'Hedge legs',
+    description: 'Every hedge leg from hedges.csv with its latest quote (long at the bid, short at the ask) or its exit.',
+    fn: (hedges, marks) => {
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      return hedges.map((h) => {
+        const open = h.status === 'OPEN', m = markBy.get(h.leg_id), short = h.side === 'short';
+        return {
+          leg_id: h.leg_id, hedge_id: h.hedge_id, parent_id: h.parent_id, technique: h.technique,
+          leg: `${short ? 'Short' : 'Long'} ${h.ticker} ${Number(h.strike)}${h.type === 'call' ? 'C' : 'P'} ${h.expiry}`,
+          entry_price: n(h.entry_price),
+          now_price: open ? n(short ? m?.ask : m?.bid) : n(h.exit_price),
+          pnl_usd: open ? n(m?.unrealized_pnl_usd) : n(h.pnl_usd),
+          state: open ? 'OPEN' : (h.exit_reason || 'closed'),
+        };
+      }).sort((a, b) => String(b.leg_id).localeCompare(String(a.leg_id)));
+    },
+  });
+  dash.onData(() => {
+    const s = dash.data('hedge_view');
+    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
+    document.querySelectorAll('#hedges-table').forEach((el) => { el.hidden = !has; });
+    document.querySelectorAll('#hedges-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
+  });
+  dash.draw('hedge-rows', (tbody) => {
+    const s = dash.data('hedge_view');
+    const rows = s.status === 'ok' && s.data ? s.data : [];
+    tbody.replaceChildren();
+    const f2 = (v) => v === null || v === undefined ? '—' : d3.format('$.2f')(v);
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.leg_id);
+      [[r.hedge_id, ''], [r.parent_id, ''], [r.technique, ''], [r.leg, ''], [f2(r.entry_price), 'num'], [f2(r.now_price), 'num'],
+       [r.pnl_usd === null || r.pnl_usd === undefined ? '—' : ptb.money(r.pnl_usd), 'num tone'], [r.state, '']].forEach(([text, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls.includes('num')) td.className = 'num';
+        if (cls.includes('tone') && r.pnl_usd !== null && r.pnl_usd !== undefined) ptb.tone(td, r.pnl_usd);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+</script>
+
+<script>
   /* Views: the board and the trading office. A script outside drawings only sets hidden, class and aria. */
   (() => {
     const show = (view) => {
@@ -820,10 +894,10 @@
   const MD_RANK = { bad: 0, warn: 1, ok: 2 };
 
   dash.calc('md_checks', {
-    inputs: ['trades', 'marks', 'history', 'daytrades'],
+    inputs: ['trades', 'marks', 'history', 'daytrades', 'hedges'],
     title: "The MD's rounds",
     description: 'What the MD checks on the floor: open positions, premium at risk, drawdown, direction, and each open trade against its stop and target.',
-    fn: (trades, marks, history, daytrades) => {
+    fn: (trades, marks, history, daytrades, hedges) => {
       const usd = d3.format('$,.0f'), f2 = d3.format('.2f'), sp = d3.format('+.0%'), p1 = d3.format('.1%');
       const open = trades.filter((t) => t.status === 'OPEN');
       const dOpen = daytrades.filter((t) => t.status === 'OPEN');
@@ -835,7 +909,10 @@
       out.push({ key: 'book', tag: 'Book', level: n >= MD.maxOpen ? 'warn' : 'ok',
         text: n >= MD.maxOpen ? `${n} of ${MD.maxOpen} seats filled. No new swing trade until one closes.`
           : `${n} of ${MD.maxOpen} positions open. Room for ${MD.maxOpen - n} more, if the screen earns it.` });
-      const risk = open.concat(dOpen).reduce((a, t) => a + (mdNum(t.cost_usd) || 0), 0);
+      const hOpen = hedges.filter((h) => h.status === 'OPEN');
+      const hNet = new Map(); hOpen.forEach((h) => hNet.set(h.hedge_id, (hNet.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (mdNum(h.entry_price) || 0) * 100 * (mdNum(h.qty) || 1)));
+      const hRisk = [...hNet.values()].reduce((a, v) => a + Math.max(v, 0), 0);
+      const risk = open.concat(dOpen).reduce((a, t) => a + (mdNum(t.cost_usd) || 0), 0) + hRisk;
       out.push({ key: 'risk', tag: 'Risk', level: risk > MD.maxRisk ? 'bad' : risk > 0.8 * MD.maxRisk ? 'warn' : 'ok',
         text: `${usd(risk)} of premium at risk against the ${usd(MD.maxRisk)} cap.` });
       let peak = MD.book, dd = 0, seen = 0;
@@ -875,6 +952,10 @@
         out.push({ key: t.trade_id, tag: label(t), level, text });
       });
       dOpen.forEach((t) => out.push({ key: t.trade_id, tag: `Day ${t.ticker}`, level: 'warn', text: `${label(t)} day trade is open. It must be flat by 15:45 ET.` }));
+      const markH = new Map(marks.map((m) => [m.trade_id, m]));
+      const hPnl = hOpen.reduce((a, h) => a + (mdNum(markH.get(h.leg_id)?.unrealized_pnl_usd) || 0), 0);
+      out.push(hNet.size ? { key: 'hedges', tag: 'Hedges', level: 'ok', text: `${hNet.size} hedge${hNet.size === 1 ? '' : 's'} on, ${usd(hRisk)} net debit, ${hPnl >= 0 ? '+' : '−'}${usd(Math.abs(hPnl))} so far. The hedger owns them.` }
+        : { key: 'hedges', tag: 'Hedges', level: 'ok', text: 'No hedges on. The hedger checks the book every DAILY run.' });
       const wins = closed.filter((t) => (mdNum(t.pnl_usd) || 0) > 0).length;
       out.push({ key: 'record', tag: 'Record', level: 'ok', text: `${closed.length} closed, ${wins} won. No verdict on the strategy before ${MD.judgeAt} closed trades.` });
       return out.map((r, i) => ({ ...r, order: i })).sort((a, b) => (MD_RANK[a.level] - MD_RANK[b.level]) || (a.order - b.order));

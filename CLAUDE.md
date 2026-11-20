@@ -11,7 +11,7 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 </context>
 
 <hard rules for every pick>
-- Long calls or long puts only, 1 contract each.
+- Long calls or long puts only, 1 contract each. Only exception: hedges under <hedger rules>.
 - Cost = ask × 100 must be ≤ $350.
 - Total at risk (approved by Henry 2026-11-18): the summed cost_usd of all OPEN trades in trades.csv and daytrades.csv (hedges included) plus the new trade's cost must be ≤ $2,000. Check it before logging every trade, including hedges and day trades; if a pick doesn't fit, skip it and say so in the journal. This cap never forces a close and is never a reason to open a trade.
 - Expiration 1 to 42 calendar days out. Planned holding period 1 day to 6 weeks, never past expiry. Flag any pick with ≤3 DTE as HIGH RISK.
@@ -38,6 +38,18 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - Every desk trade also gets a row in trade_plans.csv when it is logged (score components, IV rank and its source, sector, earnings, planned hold, planned exit, time_stop_date, stop, target). At exit, fill its exit_rule and a one-line lesson. Trades opened before 2026-11-19 have no row and keep their original exit rules.
 - Measurement: reports/scorecard.md (scorecard.py) is the running scorecard. Do not judge the strategy before 20 closed trades.
 </desk rules>
+
+<hedger rules> (approved by Henry 2026-11-20: the hedger acts on its own, with no approval, including spreads and rolls; this is the only place the desk may sell options)
+- Who: the hedger step of the DAILY run, following .claude/agents/desk-hedger.md as its checklist. It works from risk.py's output and the open book. It never opens a new directional trade.
+- What it may do, without asking: (1) close or trim a position whose thesis is broken (exit_reason "hedger" in trades.csv, closed at the bid); (2) roll: close a position at the bid and open the replacement as a new trade that passes every hard rule and desk rule; (3) buy a protective long call or put on the same stock or on SPY/QQQ/IWM/the book's main sector ETF; (4) convert a long option into a vertical by selling a further-OTM option of the same type, underlying and expiry; (5) build a calendar or diagonal by selling a shorter-dated option of the same type and underlying against the long, at a strike no further in the money than the long's.
+- Never naked: every short leg is covered, for its whole life, by a long leg of the same type on the same underlying with the same or a later expiry, and 1 short per 1 long. Each structure's maximum loss must be known when it is opened and written in the log. No short leg on an option the desk doesn't hold long.
+- Cost: a hedge's net debit (long legs at the ask minus short legs at the bid, × 100) counts toward the $350 cap of the position it hedges, together with that position's own cost; a BOOK hedge (index/ETF) has its own $350 cap and costs ≤ 25% of the premium at risk. Net debits count toward the $2,000 total-at-risk cap. A credit (net debit below zero) counts as zero.
+- Liquidity for every leg: OI ≥ 500, volume ≥ 100, spread ≤ 10% of mid. Expiry 1–42 DTE. Price buys at the ask and sells at the bid; close longs at the bid and buy back shorts at the ask.
+- Limits: at most 3 hedge actions per day and at most one open BOOK hedge at a time. Never hedge to zero: state the target (e.g. cut book delta by half, or cut the event loss by half) and the cost against the loss it prevents; if the hedge costs more than the expected loss it prevents, do nothing and say so.
+- Kill switch: hedges that lower the book's worst-case loss are still allowed when it is on; nothing else opens.
+- Exits: a hedge structure closes in full when its parent trade closes (any reason), when any of its legs reaches ≤1 DTE ("expiry_risk"), or when the hedger closes it with a written reason ("hedger"). A BOOK hedge follows the normal stop −50% / target +100% / planned exit rules on its net value. Expired legs settle at intrinsic value.
+- Record: every leg is one row in hedges.csv (columns: leg_id, hedge_id, parent_id, open_date, technique, ticker, type, side, strike, expiry, qty, entry_price, max_loss_usd, target, status, close_date, exit_price, exit_reason, pnl_usd, reason, data_source). parent_id is the hedged trade_id or "BOOK". Long-leg P&L = (exit − entry) × 100 × qty; short-leg P&L = (entry − exit) × 100 × qty. The ticket also goes to hedges/YYYY-MM-DD.md and a "## HEDGER" section in the journal. All integrity rules apply to hedges.csv.
+</hedger rules>
 
 <day trading rules> (added 2026-11-17 at Henry's request; separate from the swing hard rules above, which they do not change)
 - Long calls or long puts only, 1 contract each, logged to daytrades.csv (never trades.csv).
@@ -73,6 +85,7 @@ UPDATE:
   - desk trades only (a row in trade_plans.csv): on or after time_stop_date with bid ≤ entry_price → "time_stop"
   - ≤1 DTE → close at bid, "expiry_risk"
   - already expired → settle at intrinsic value, "expired"
+- Hedges: close every hedge structure whose parent closed today, and any structure with a leg at ≤1 DTE, per <hedger rules>. Price each leg (long at the bid, short at the ask) and record it in hedges.csv.
 - Record exit_price, exit_reason, pnl_usd, pnl_pct. For desk trades, fill exit_rule and a one-line lesson in trade_plans.csv and write the lesson in the journal. Print a table of all changes.
 
 REPORT:
@@ -82,7 +95,7 @@ REPORT:
 
 DAILY (the unattended run):
 - Call Alpha Vantage MARKET_STATUS. If the US market is closed today, write "market closed" to journal/YYYY-MM-DD.md and exit.
-- Run UPDATE, then RISK (`python3 risk.py`: Greeks, beta-weighted delta, SPY stress test, concentration, hedge check; apply the HEDGE exception if triggered), then SCREEN (with discover.py). Add a "## RISK" section to the journal: SPY-equivalent delta, vega, theta per day, the stress table, concentration pairs, and the hedge decision with its reason. Then DAYTRADE. Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate, and one line "Day trades: N opened / N closed today, today $X, running total $Y".
+- Run UPDATE, then RISK (`python3 risk.py`: Greeks, beta-weighted delta, SPY stress test, concentration, hedge check; apply the HEDGE exception if triggered), then SCREEN (with discover.py). Add a "## RISK" section to the journal: SPY-equivalent delta, vega, theta per day, the stress table, concentration pairs, and the hedge decision with its reason. Then DAYTRADE. (HEDGER runs right after RISK, before SCREEN: see HEDGER below.) Put a 10-line summary at the top of journal/YYYY-MM-DD.md: trades closed today with P&L, new trades opened, open position count, running total P&L and win rate, and one line "Day trades: N opened / N closed today, today $X, running total $Y".
 - Last, run `python3 scorecard.py` again so reports/scorecard.md is current, and copy its drawdown and kill-switch lines into the journal summary.
 - On Fridays, also run REPORT.
 - New trades per calendar day are capped at 5 across DAILY and EVENING together (hedges excluded).
@@ -97,6 +110,12 @@ EVENING (second unattended run, weekdays ~20:30 Stockholm ≈ 14:30 New York, ad
 - If news broke against an open position's thesis, say so in the journal (do not close it early unless an exit rule triggers; exit rules are unchanged).
 - Append a "## EVENING (20:30)" section to journal/YYYY-MM-DD.md (do not rewrite the morning sections): closes, risk line, leads checked with their news, trades opened or why none. Update the 10-line summary at the top only for the running totals (closed today, opened today, open count, total P&L, win rate), keeping the morning's other lines.
 - Last steps: `python3 mark_open_trades.py`, then the git add/commit/push from DAILY with message "EVENING YYYY-MM-DD", then the dashboard refresh. Log to logs/evening-YYYY-MM-DD.log.
+
+HEDGER (part of the DAILY run, right after RISK; added 2026-11-20):
+- Only in regular hours (LATE-RUN GUARD applies). Read .claude/agents/desk-hedger.md and follow it as the hedger, within <hedger rules>.
+- Measure the book from risk.py's output (data/cache/risk-YYYY-MM-DD.json), including open hedge legs, plus earnings and macro events inside each hold window.
+- Decide per position: HEDGE / TRIM / CLOSE / HOLD UNHEDGED, and act on it at once within the rules (log to hedges.csv or trades.csv, at real bid/ask). Zero actions is fine.
+- Write the ticket to hedges/YYYY-MM-DD.md and a "## HEDGER" journal section: book summary, each action with legs, cost, max loss before and after, upside given up, and the target it serves.
 
 DAYTRADE (part of the DAILY run, after SCREEN; added 2026-11-17):
 - Only if New York time is 09:30–13:00 on a market day; otherwise write "no day trades: outside the entry window" under ## DAY TRADES.
@@ -116,19 +135,19 @@ DAYTRADE CLOSE (third unattended cloud routine "Paper trader DAYTRADE CLOSE", we
 - `git add daytrades.csv journal && git commit -m "DAYTRADE CLOSE YYYY-MM-DD" && git push origin main`, then refresh only datasets/daytrades on the board. Never touch trades.csv.
 
 - Anything that would normally need Henry's approval (installing packages, deleting files, changing rules) must NOT be done in DAILY. List it under a "NEEDS HENRY" heading in the journal and continue.
-- Last step, every run (including "market closed" days): `git add trades.csv daytrades.csv trade_plans.csv marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py daytrade_screener.py scorecard.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
+- Last step, every run (including "market closed" days): `git add trades.csv daytrades.csv trade_plans.csv hedges.csv hedges marks.csv pnl_history.csv journal reports CLAUDE.md screener.py mark_open_trades.py discover.py risk.py daytrade_screener.py scorecard.py && git commit -m "DAILY YYYY-MM-DD" && git push origin main`. A cloud routine reads trades.csv from GitHub to send Henry close alerts, so an unpushed run means stale alerts. If the push fails, do not force-push or rewrite history: note it under NEEDS HENRY and in the log.
 </workflows>
 
 ## Dashboard (Paper Trader Board)
-https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each trade's thesis. It reads four attached CSV files, re-uploaded at the end of every DAILY run (after the git push):
+https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each trade's thesis. It reads five attached CSV files, re-uploaded at the end of every DAILY run (after the git push):
 1. `python3 mark_open_trades.py` → writes marks.csv (current bid + unrealized P&L of OPEN trades; read-only on trades.csv) and appends one row to pnl_history.csv (append-only; never edit or delete its rows).
-2. Upload trades.csv, daytrades.csv, marks.csv and pnl_history.csv, each in its own call with the Artifact tool: `action: "publish"`, `url` = the dashboard URL, `asset: true`, `file_path` = the CSV. Each returns a new `/_blob/<id>` url.
-3. With ArtifactData, `get` datasets/trades, datasets/daytrades, datasets/marks and datasets/history, then `update` each (pinned with `if_version`): `source.url` = its new blob url, `updated` = {at: now UTC ISO, by: "DAILY run YYYY-MM-DD"}, `edit` = {via: "claude", at: now}. Change nothing else in the dashboard.
+2. Upload trades.csv, daytrades.csv, hedges.csv, marks.csv and pnl_history.csv, each in its own call with the Artifact tool: `action: "publish"`, `url` = the dashboard URL, `asset: true`, `file_path` = the CSV. Each returns a new `/_blob/<id>` url.
+3. With ArtifactData, `get` datasets/trades, datasets/daytrades, datasets/hedges, datasets/marks and datasets/history, then `update` each (pinned with `if_version`): `source.url` = its new blob url, `updated` = {at: now UTC ISO, by: "DAILY run YYYY-MM-DD"}, `edit` = {via: "claude", at: now}. Change nothing else in the dashboard.
 4. Optionally delete the previous blob with Artifact `action: "delete"`, `url`, `path` = old 32-char asset id — only if no dataset still names it.
 If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
 
 ## Cloud intraday closer
-A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, time_stop for desk trades, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. It writes nothing else. Writers of trades.csv: DAILY, EVENING and the intraday closer; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
+A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, time_stop for desk trades, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. It writes nothing else. It also closes hedge structures whose parent it closed, and any with a leg at ≤1 DTE, in hedges.csv. Writers of hedges.csv: DAILY (the hedger), EVENING and the intraday closer. Writers of trades.csv: DAILY, EVENING and the intraday closer; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.

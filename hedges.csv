@@ -1,0 +1,1 @@
+leg_id,hedge_id,parent_id,open_date,technique,ticker,type,side,strike,expiry,qty,entry_price,max_loss_usd,target,status,close_date,exit_price,exit_reason,pnl_usd,reason,data_source

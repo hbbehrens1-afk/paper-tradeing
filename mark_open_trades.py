@@ -5,7 +5,9 @@ Usage: python3 mark_open_trades.py [--force]
 Outside regular US market hours it does nothing (after-hours option quotes are
 not tradable) unless --force is given.
 Writes marks.csv: trade_id, as_of, bid, ask, underlying, unrealized_pnl_usd,
-unrealized_pnl_pct, status_note. Read-only with respect to trades.csv: it never
+unrealized_pnl_pct, status_note. Open hedge legs from hedges.csv get a row too,
+keyed by leg_id: a long leg is marked at the bid, a short leg at the ask (what
+buying it back costs), so its P&L is (entry - ask) x 100 x qty. Read-only with respect to trades.csv: it never
 edits a logged trade. Also appends a P&L snapshot to pnl_history.csv
 (append-only). If a price can't be fetched the row says so; nothing is
 guessed.
@@ -21,6 +23,7 @@ import yfinance as yf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRADES = os.path.join(HERE, "trades.csv")
+HEDGES = os.path.join(HERE, "hedges.csv")
 OUT = os.path.join(HERE, "marks.csv")
 HISTORY = os.path.join(HERE, "pnl_history.csv")
 HIST_COLS = ["as_of", "realized_pnl", "unrealized_pnl", "total_pnl", "open_count",
@@ -45,6 +48,10 @@ def main():
         return 0
     with open(TRADES) as f:
         open_trades = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
+    legs = []
+    if os.path.exists(HEDGES):
+        with open(HEDGES) as f:
+            legs = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
     rows, chains = [], {}
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for t in open_trades:
@@ -71,6 +78,31 @@ def main():
         except Exception as e:
             row["status_note"] = "price unavailable: %s" % str(e)[:120]
         rows.append(row)
+    for h in legs:
+        row = {c: "" for c in COLS}
+        row.update(trade_id=h["leg_id"], as_of=now)
+        try:
+            tk = yf.Ticker(h["ticker"])
+            key = (h["ticker"], h["expiry"])
+            if key not in chains:
+                chains[key] = tk.option_chain(h["expiry"])
+            side = chains[key].calls if h["type"] == "call" else chains[key].puts
+            hit = side[abs(side["strike"] - float(h["strike"])) < 1e-6]
+            if hit.empty:
+                raise ValueError("contract not in chain")
+            bid, ask = float(hit.iloc[0]["bid"]), float(hit.iloc[0]["ask"])
+            hist = tk.history(period="1d")
+            under = float(hist["Close"].iloc[-1]) if not hist.empty else ""
+            entry, q = float(h["entry_price"]), int(h["qty"] or 1)
+            short = h["side"] == "short"
+            pnl = (entry - ask) * 100 * q if short else (bid - entry) * 100 * q
+            row.update(bid=bid, ask=ask, underlying=round(under, 2) if under != "" else "",
+                       unrealized_pnl_usd=round(pnl, 2),
+                       unrealized_pnl_pct=round(pnl / (entry * 100 * q) * 100, 2) if entry else "",
+                       status_note="hedge leg (%s)" % h["side"])
+        except Exception as e:
+            row["status_note"] = "hedge leg price unavailable: %s" % str(e)[:110]
+        rows.append(row)
     with open(OUT, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS)
         w.writeheader()
@@ -87,6 +119,10 @@ def append_history(now, marks):
         trades = list(csv.DictReader(f))
     realized = sum(float(t["pnl_usd"]) for t in trades
                    if t["status"] == "CLOSED" and t["pnl_usd"] not in ("", None))
+    if os.path.exists(HEDGES):  # closed hedge legs count as realized P&L too
+        with open(HEDGES) as f:
+            realized += sum(float(h["pnl_usd"]) for h in csv.DictReader(f)
+                            if h["status"] == "CLOSED" and h["pnl_usd"] not in ("", None))
     priced = [m for m in marks if m["unrealized_pnl_usd"] != ""]
     unreal = sum(float(m["unrealized_pnl_usd"]) for m in priced)
     new = not os.path.exists(HISTORY)

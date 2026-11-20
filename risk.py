@@ -39,6 +39,7 @@ from screener import RISK_FREE, implied_vol  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "data", "cache")
 TRADES = os.path.join(HERE, "trades.csv")
+HEDGES = os.path.join(HERE, "hedges.csv")  # open hedge legs count in the book's Greeks (short legs negative)
 
 SCENARIOS = [-0.03, -0.01, 0.01, 0.03]
 HEDGE_TRIGGER = 0.25   # worst stress loss > 25% of premium at risk -> hedge
@@ -112,7 +113,11 @@ def main():
     today = date.today()
     with open(TRADES) as f:
         open_trades = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
-    if not open_trades:
+    legs = []
+    if os.path.exists(HEDGES):
+        with open(HEDGES) as f:
+            legs = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
+    if not open_trades and not legs:
         print("No open trades: nothing to measure or hedge.")
         return
     pos, errors = [], []
@@ -125,7 +130,21 @@ def main():
             pos.append(r)
         except Exception as e:
             errors.append("%s: %s" % (t["trade_id"], str(e)[:100]))
-    premium = sum(float(t["cost_usd"]) for t in open_trades)
+    for h in legs:  # a short leg is a negative quantity
+        q = int(h["qty"] or 1) * (-1 if h["side"] == "short" else 1)
+        try:
+            r = position_risk(h["ticker"], h["type"], float(h["strike"]), h["expiry"], q, today)
+            r.update(trade_id=h["leg_id"], ticker=h["ticker"], type=h["type"],
+                     catalyst="HEDGE leg (%s) of %s" % (h["side"], h["parent_id"]), cost=0.0)
+            pos.append(r)
+        except Exception as e:
+            errors.append("%s: %s" % (h["leg_id"], str(e)[:100]))
+    # premium at risk: open trades plus each hedge structure's net debit (a credit counts as zero)
+    net = {}
+    for h in legs:
+        sgn = -1 if h["side"] == "short" else 1
+        net[h["hedge_id"]] = net.get(h["hedge_id"], 0.0) + sgn * float(h["entry_price"]) * 100 * int(h["qty"] or 1)
+    premium = sum(float(t["cost_usd"]) for t in open_trades) + sum(max(v, 0.0) for v in net.values())
     book = {
         "premium_at_risk": premium,
         "bw_delta_usd": sum(p["bw_delta_usd"] for p in pos),
@@ -135,14 +154,15 @@ def main():
     }
     # concentration: same-direction bets on highly correlated underlyings
     pairs = []
-    for i in range(len(pos)):
-        for j in range(i + 1, len(pos)):
-            a = np.log(closes(pos[i]["ticker"])).diff().tail(60)
-            b = np.log(closes(pos[j]["ticker"])).diff().tail(60)
+    pos_c = [p for p in pos if not str(p["trade_id"]).startswith("H-")]
+    for i in range(len(pos_c)):
+        for j in range(i + 1, len(pos_c)):
+            a = np.log(closes(pos_c[i]["ticker"])).diff().tail(60)
+            b = np.log(closes(pos_c[j]["ticker"])).diff().tail(60)
             c = pd.concat([a, b], axis=1, join="inner").dropna().corr().iloc[0, 1]
-            same_way = np.sign(pos[i]["delta"]) == np.sign(pos[j]["delta"])
+            same_way = np.sign(pos_c[i]["delta"]) == np.sign(pos_c[j]["delta"])
             if c > 0.7 and same_way:
-                pairs.append({"a": pos[i]["trade_id"], "b": pos[j]["trade_id"], "corr": round(float(c), 2)})
+                pairs.append({"a": pos_c[i]["trade_id"], "b": pos_c[j]["trade_id"], "corr": round(float(c), 2)})
     worst_key = min(book["stress"], key=lambda k: book["stress"][k])
     worst = book["stress"][worst_key]
     need = worst < -HEDGE_TRIGGER * premium
@@ -204,7 +224,7 @@ def main():
     with open(path, "w") as f:
         json.dump(out, f, indent=2, default=float)
 
-    print("RISK %s  (%d open, %d priced)" % (out["as_of"], len(open_trades), len(pos)))
+    print("RISK %s  (%d open trades, %d open hedge legs, %d priced)" % (out["as_of"], len(open_trades), len(legs), len(pos)))
     print("%-14s %-5s %6s %9s %10s %8s %8s %6s" % ("trade", "tick", "beta", "delta$", "bw-delta$", "vega$", "theta$", "iv"))
     for p in pos:
         print("%-14s %-5s %6.2f %9.0f %10.0f %8.2f %8.2f %6.1f%%" % (

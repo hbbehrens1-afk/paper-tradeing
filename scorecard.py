@@ -120,8 +120,32 @@ def pct(v):
     return "—" if v is None else "%.0f%%" % (v * 100)
 
 
+def hedge_structures(legs):
+    """Group hedges.csv legs by hedge_id: net debit (a credit counts as zero),
+    P&L, status (CLOSED only when every leg is closed) and dates."""
+    out = {}
+    for h in legs:
+        g = out.setdefault(h["hedge_id"], {"hedge_id": h["hedge_id"], "legs": 0, "open": 0, "net": 0.0, "pnl_usd": 0.0,
+                                           "open_date": h["open_date"], "close_date": ""})
+        q = int(h["qty"] or 1)
+        g["legs"] += 1
+        g["net"] += (-1 if h["side"] == "short" else 1) * float(h["entry_price"]) * 100 * q
+        if h["status"] == "OPEN":
+            g["open"] += 1
+        else:
+            g["pnl_usd"] += num(h["pnl_usd"]) or 0.0
+            g["close_date"] = max(g["close_date"], h["close_date"] or "")
+    for g in out.values():
+        g["status"] = "OPEN" if g["open"] else "CLOSED"
+        g["cost_usd"] = max(g["net"], 0.0)
+    return list(out.values())
+
+
 def main():
     swing, day = load("trades.csv"), load("daytrades.csv")
+    hedges = hedge_structures(load("hedges.csv"))
+    h_closed = [g for g in hedges if g["status"] == "CLOSED"]
+    h_open = [g for g in hedges if g["status"] == "OPEN"]
     marks, history, plans = load("marks.csv"), load("pnl_history.csv"), load("trade_plans.csv")
     s_closed = [r for r in swing if r["status"] == "CLOSED"]
     d_closed = [r for r in day if r["status"] == "CLOSED"]
@@ -134,13 +158,13 @@ def main():
              "Updated %s by scorecard.py. Paper trading only." % datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), ""]
     lines += ["| Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |",
               "|---|---|---|---|---|---|---|---|---|"]
-    for name, rows in (("Swing", s_closed), ("Day", d_closed), ("All", s_closed + d_closed)):
+    for name, rows in (("Swing", s_closed), ("Day", d_closed), ("Hedges", h_closed), ("All", s_closed + d_closed + h_closed)):
         st = stats(rows)
         ratio = "—" if st["ratio"] is None else "%.2f" % st["ratio"]
         lines.append("| %s | %d | %s | %s | %s | %s | %s | %s | %s |" % (
             name, st["n"], pct(st["win_rate"]), money(st["avg_win"]), money(st["avg_loss"]), ratio, money(st["expectancy"]),
             money(st["total"]), money(spy_same_dollars(rows, spy))))
-    n_all = len(s_closed) + len(d_closed)
+    n_all = len(s_closed) + len(d_closed)  # hedges are insurance, not strategy trades: not counted toward the 20
     unreal = sum(num(m["unrealized_pnl_usd"]) or 0 for m in marks
                  if any(m["trade_id"] == r["trade_id"] for r in open_s))
     pts, peak, mdd, cur_dd = equity_curve(history, d_closed)
@@ -154,12 +178,13 @@ def main():
     if n_all < MIN_TRADES_TO_JUDGE:
         lines.append("- Sample: %d closed trades. Do not judge the strategy before %d." % (n_all, MIN_TRADES_TO_JUDGE))
 
-    at_risk = sum(float(r["cost_usd"]) for r in open_s + open_d)
+    at_risk = sum(float(r["cost_usd"]) for r in open_s + open_d) + sum(g["cost_usd"] for g in h_open)
     sectors = {}
     for r in open_s:
         sectors.setdefault(sector_of(r["ticker"], plans), []).append(r["ticker"])
     lines += ["", "## Book limits", "",
               "- Open swing positions: %d of %d" % (len(open_s), MAX_OPEN),
+              "- Open hedge structures: %d (net debit $%.2f, counted in premium at risk)" % (len(h_open), sum(g["cost_usd"] for g in h_open)),
               "- Premium at risk: $%.2f of $%.0f (room $%.2f)" % (at_risk, MAX_AT_RISK, MAX_AT_RISK - at_risk),
               "- Max risk per trade: $%.0f (3.5%% of the book; the $350 cap is the ceiling)" % min(0.035 * BOOK, 350)]
     for sec, tks in sorted(sectors.items()):

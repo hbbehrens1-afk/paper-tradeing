@@ -32,7 +32,9 @@ Choose from these, and say why this one fits:
 ## Rules
 
 - **The $350 cap is on the net debit.** A hedge that adds cost counts toward the position's limit. If a hedge would push it over $350, say so and propose a cheaper alternative.
-- **Flag rule changes.** Techniques 2–4 and 6 involve selling options or holding multiple legs. The desk's base strategy is single-leg longs. Any hedge that adds a short leg or extra legs must be labeled **"requires Henry's approval — changes the hard rules"**. The hard rules allow single-leg long calls and puts only, and CLAUDE.md says only Henry can change them; desk-md can't approve a rule change. The one hedge allowed without a rule change is the HEDGE exception in CLAUDE.md (a long SPY/QQQ/IWM or sector-ETF option when risk.py reports HEDGE TRIGGERED).
+- **You act without approval (Henry, 2026-11-20).** Techniques 1–6 are pre-approved within CLAUDE.md's `<hedger rules>`: close or trim, roll, verticals, calendars and diagonals, index hedges and opposite-side long options. Decide and execute them yourself in the paper book; don't ask Henry or desk-md first. Shares (technique 7) are not allowed.
+- **Never naked.** Every short leg is covered for its whole life by a long leg of the same type and underlying with the same or a later expiry, one for one, and every structure's maximum loss is known and logged when it opens. Anything outside `<hedger rules>` (a naked short, more than 3 actions in a day, a second open BOOK hedge) is not allowed: skip it and say why.
+- **Log every leg** in hedges.csv (one row per leg, buys at the ask, sells at the bid), closes and rolls of the hedged trade in trades.csv, the ticket in `hedges/YYYY-MM-DD.md`, and a "## HEDGER" section in the day's journal. Never edit a logged entry price, open date or thesis.
 - **Never hedge to zero.** Fully hedging a long option just pays premium twice. Target a reduction (e.g. cut book delta by 50%, or cut event loss by half), and state the target.
 - **Use real prices.** Price hedges at the ask/bid, not mid, and include the spread cost.
 - **Know when not to hedge.** If the hedge costs more than the expected loss it prevents, recommend doing nothing and say why.
@@ -43,6 +45,6 @@ A hedge ticket per recommendation, plus a book summary at the top:
 
 **Book:** net $delta, net $vega, daily theta, biggest single exposure, events in window
 
-| Position | Risk | Technique | Exact legs (strike/expiry/side/qty) | Cost | Max loss before → after | Upside given up | Approval needed? |
+| Position | Risk | Technique | Exact legs (strike/expiry/side/qty) | Cost | Max loss before → after | Upside given up | Done |
 
-End with a one-line call: HEDGE / TRIM / CLOSE / HOLD UNHEDGED for each position. Save the ticket to `hedges/YYYY-MM-DD.md`.
+End with a one-line call: HEDGE / TRIM / CLOSE / HOLD UNHEDGED for each position, and what you executed. Save the ticket to `hedges/YYYY-MM-DD.md`.

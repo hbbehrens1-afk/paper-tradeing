@@ -62,165 +62,130 @@
   .ptb-foot ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.5; max-width: 70ch; }
   [data-dash-source-state=refreshing] { opacity: .5; }
 
-  /* ---- The office: a night-time trading floor around the board's wall screen.
-     Single dark look by choice (the board is black in both themes). The board
-     itself (.ptb and everything in it) is unchanged and sits inside .mdo-bezel. */
-  .mdo {
-    --mdo-wall: #12161c; --mdo-wall-2: #171c23; --mdo-trim: #262d36;
-    --mdo-floor: #1b1714; --mdo-floor-2: #221d19; --mdo-ink: #e9ecef; --mdo-muted: #8d96a0;
-    --mdo-bezel: #2a2f36; --mdo-bezel-hi: #3a4049; --mdo-glass: #000;
-    --mdo-ok: #22c55e; --mdo-warn: #f5a524; --mdo-bad: #ef4444; --mdo-amber-lamp: #ffd28a;
-    display: flex; flex-direction: column; color: var(--mdo-ink); color-scheme: dark;
-    font-family: var(--font-anthropic-sans); background: var(--mdo-wall);
-    border-radius: var(--cds-radius); overflow: clip;
+  /* ---- Views: the board and the trading office are two sections of one page. ---- */
+  .dsk-nav { display: flex; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-bottom: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); }
+  .dsk-tab {
+    appearance: none; cursor: pointer; font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium);
+    color: #c9d0cd; background: #0b0d0c; border: 1px solid #1d2220; border-radius: 999px; padding: 7px 16px;
   }
-  .mdo-wall {
-    display: flex; flex-direction: column; gap: var(--cds-gap-lg); position: relative;
-    padding: calc(var(--cds-pad-lg) + 26px) var(--cds-pad-lg) var(--cds-pad-lg);
-    background:
-      repeating-linear-gradient(90deg, transparent 0 119px, rgba(255,255,255,.018) 119px 120px),
-      linear-gradient(180deg, var(--mdo-wall-2), var(--mdo-wall));
-  }
-  .mdo-top { display: flex; align-items: center; gap: var(--cds-gap-lg); flex-wrap: wrap; }
-  /* Ceiling: pendant lamps. */
-  .mdo-lamps { position: absolute; inset: 0 0 auto 0; height: 30px; display: flex; justify-content: space-around; pointer-events: none; }
-  .mdo-lamp { position: relative; width: 34px; height: 30px; }
-  .mdo-lamp::before { content: ""; position: absolute; left: 16px; top: 0; width: 2px; height: 14px; background: #3a414b; }
-  .mdo-lamp::after { content: ""; position: absolute; left: 3px; top: 14px; width: 28px; height: 11px; border-radius: 14px 14px 3px 3px; background: #2f353d;
-    box-shadow: 0 9px 16px -2px rgba(255,210,138,.38), inset 0 -3px 0 var(--mdo-amber-lamp); }
-  /* Whiteboard with the desk rules. */
-  .mdo-wb { flex: 0 1 230px; min-width: 0; background: #e9ecee; color: #1d3f8a; border: 4px solid #8f979f; border-radius: 4px; padding: 6px 10px 7px;
-    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; box-shadow: 0 6px 14px rgba(0,0,0,.4); }
-  .mdo-wb b { display: block; font-size: 12px; color: #a02626; letter-spacing: .02em; }
-  .mdo-wb ul { margin: 2px 0 0; padding-left: 14px; font-size: 11px; line-height: 1.35; }
-  /* Bookshelf and wall clock. */
-  .mdo-shelf { flex: 0 0 96px; height: 70px; }
-  .mdo-shelf svg, .mdo-face svg { display: block; width: 100%; height: 100%; }
-  .mdo-face { width: 58px; height: 58px; }
-  @media (max-width: 760px) { .mdo-shelf { display: none; } }
-  @media (max-width: 620px) { .mdo-wb { display: none; } }
-  .mdo-window {
-    flex: 0 0 180px; height: 64px; border: 3px solid var(--mdo-trim); border-radius: 4px; position: relative; overflow: hidden;
-    background: linear-gradient(180deg, #0a1426 0%, #16233b 70%, #1f2a40 100%);
-  }
-  .mdo-window svg { position: absolute; inset: auto 0 0 0; width: 100%; height: 46px; }
-  .mdo-window::after { content: ""; position: absolute; inset: 0 auto 0 50%; width: 3px; background: var(--mdo-trim); }
-  .mdo-plaque { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .mdo-plaque b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-heading); letter-spacing: .02em; }
-  .mdo-plaque span { font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .06em; text-transform: uppercase; }
-  .mdo-clocks { margin-left: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .mdo-clock { font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .05em;
-    font-variant-numeric: tabular-nums; border: 1px solid var(--mdo-trim); border-radius: 999px; padding: 4px 10px; white-space: nowrap;
-  }
-  .mdo-clock .is-open { color: var(--mdo-ok); }
-  @media (max-width: 560px) { .mdo-window { display: none; } .mdo-clocks { margin-left: 0; flex-direction: row; } }
+  .dsk-tab:hover { border-color: #3a4440; color: #f1f3f2; }
+  .dsk-tab:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+  .dsk-tab.is-on { background: #f1f3f2; color: #000; border-color: #f1f3f2; }
 
-  /* The wall screen. */
-  .mdo-screen { position: relative; }
-  .mdo-bezel {
-    background: var(--mdo-glass); border: 12px solid var(--mdo-bezel); border-radius: 14px; padding: var(--cds-pad-lg);
-    box-shadow: inset 0 0 0 1px var(--mdo-bezel-hi), 0 0 0 1px #000, 0 18px 40px rgba(0,0,0,.55), 0 0 60px rgba(34,197,94,.05);
+  /* ---- The trading office. Single dark, after-hours look by choice. ---- */
+  .ofc {
+    --ofc-wall: #141920; --ofc-wall-2: #1a2029; --ofc-trim: #2a313b; --ofc-floor: #231d18; --ofc-floor-2: #2b241e;
+    --ofc-ink: #eceff1; --ofc-muted: #8e97a1; --ofc-ok: #22c55e; --ofc-warn: #f5a524; --ofc-bad: #ef4444; --ofc-lamp: #ffd28a;
+    display: flex; flex-direction: column; gap: var(--cds-gap-lg); color: var(--ofc-ink); color-scheme: dark; font-family: var(--font-anthropic-sans);
   }
-  .mdo-led { position: absolute; right: 22px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--mdo-ok); box-shadow: 0 0 6px var(--mdo-ok); }
-  @media (max-width: 520px) { .mdo-bezel { border-width: 7px; padding: var(--cds-pad-md); } .mdo-wall { padding: var(--cds-pad-sm); } }
+  .ofc-head { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+  .ofc-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .ofc-lede { margin: 0; color: var(--ofc-muted); max-width: 64ch; line-height: 1.5; }
+  .ofc-lede b { color: var(--ofc-ink); font-weight: var(--cds-font-weight-medium); }
 
-  /* The floor: sticks to the bottom of the view while the board scrolls. */
-  .mdo-floor {
-    position: sticky; bottom: 0; z-index: 4; height: 224px;
-    border-top: 3px solid var(--mdo-trim);
-    background:
-      linear-gradient(180deg, var(--mdo-wall-2) 0 70px, #2b323b 70px 76px, transparent 76px),
-      repeating-linear-gradient(90deg, transparent 0 86px, rgba(0,0,0,.28) 86px 88px),
-      linear-gradient(180deg, var(--mdo-floor-2), var(--mdo-floor));
-    box-shadow: 0 -10px 24px rgba(0,0,0,.45);
+  /* The room: everything inside scales with its width (container query units). */
+  .ofc-room {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 260px; overflow: hidden; container-type: inline-size;
+    border-radius: var(--cds-radius); border: 1px solid #222a33; background: var(--ofc-floor);
   }
-  .mdo-floor-draw { position: absolute; inset: 0; }
-  .mdo-head {
-    position: absolute; left: 12px; right: 12px; top: 8px; display: flex; align-items: center; gap: 8px;
-    font-size: var(--cds-font-size-caption); color: var(--mdo-muted); letter-spacing: .05em; text-transform: uppercase; pointer-events: none;
-  }
-  .mdo-pill { margin-left: auto; text-transform: none; letter-spacing: 0; border-radius: 999px; padding: 2px 9px; font-variant-numeric: tabular-nums; border: 1px solid currentColor; }
-  .mdo-pill.is-ok { color: var(--mdo-ok); } .mdo-pill.is-warn { color: var(--mdo-warn); } .mdo-pill.is-bad { color: var(--mdo-bad); }
-  /* Office props standing on the back wall's baseboard. */
-  .mdo-props { position: absolute; inset: 0; pointer-events: none; }
-  .mdo-prop { position: absolute; bottom: 148px; transform: translateX(-50%); }
-  .mdo-prop svg { display: block; width: 100%; height: 100%; }
-  .mdo-prop.is-plant { width: 34px; height: 62px; } .mdo-prop.is-cabinet { width: 30px; height: 46px; }
-  .mdo-prop.is-cooler { width: 22px; height: 52px; } .mdo-prop.is-printer { width: 38px; height: 34px; }
-  .mdo-prop.is-coffee { width: 44px; height: 44px; }
-  .mdo-prop.at-4 { left: 4%; } .mdo-prop.at-21 { left: 21%; } .mdo-prop.at-40 { left: 40%; } .mdo-prop.at-60 { left: 60%; } .mdo-prop.at-80 { left: 80%; } .mdo-prop.at-96 { left: 96%; }
-  @media (max-width: 560px) { .mdo-prop.is-cabinet, .mdo-prop.is-printer { display: none; } }
-  .mdo-desk { position: absolute; bottom: 30px; width: 46px; margin-left: -23px; display: flex; flex-direction: column; align-items: center; }
-  .mdo-mon { width: 30px; height: 20px; border-radius: 3px; border: 2px solid #3b424b; background: #0a0d10; position: relative; }
-  .mdo-mon::after { content: ""; position: absolute; inset: 3px; border-radius: 1px; background: var(--mdo-st, var(--mdo-ok)); opacity: .75; }
-  .mdo-desk.is-warn { --mdo-st: var(--mdo-warn); } .mdo-desk.is-bad { --mdo-st: var(--mdo-bad); } .mdo-desk.is-ok { --mdo-st: var(--mdo-ok); }
-  .mdo-desk.is-active .mdo-mon { box-shadow: 0 0 12px var(--mdo-st); }
-  .mdo-table { width: 46px; height: 8px; margin-top: 2px; border-radius: 2px; background: #3a2e25; box-shadow: 0 6px 0 -2px #2a211b; }
-  .mdo-tag { margin-top: 7px; font-size: 10px; color: var(--mdo-muted); white-space: nowrap; letter-spacing: .03em; }
-  .mdo-desk.is-active .mdo-tag { color: var(--mdo-ink); }
-  @media (max-width: 560px) { .mdo-desk:not(.is-active) .mdo-tag { visibility: hidden; } }
-  .mdo-md { position: absolute; bottom: 2px; width: 74px; margin-left: -37px; z-index: 2; }
-  .mdo-md svg { display: block; width: 74px; height: 122px; overflow: visible; }
-  .mdo-md.is-left svg { transform: scaleX(-1); }
-  .mdo-bubble {
-    position: absolute; bottom: 128px; z-index: 3; max-width: min(300px, calc(100% - 24px)); width: max-content;
-    background: #f4f1ec; color: #15181c; border-radius: 10px; padding: 7px 10px; font-size: 12.5px; line-height: 1.35;
-    box-shadow: 0 6px 18px rgba(0,0,0,.45); border-left: 4px solid var(--mdo-st, var(--mdo-ok));
-  }
-  .mdo-bubble.is-warn { --mdo-st: var(--mdo-warn); } .mdo-bubble.is-break { --mdo-st: #8b5e3c; } .mdo-bubble.is-bad { --mdo-st: var(--mdo-bad); }
-  .mdo-bubble b { display: block; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; color: #5b636c; margin-bottom: 2px; }
-  .mdo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ofc-wall { position: absolute; inset: 0 0 58% 0;
+    background: repeating-linear-gradient(90deg, transparent 0 9.9cqw, rgba(255,255,255,.02) 9.9cqw 10cqw), linear-gradient(180deg, var(--ofc-wall-2), var(--ofc-wall)); }
+  .ofc-base { position: absolute; left: 0; right: 0; top: 42%; height: 0.8cqw; background: #2e3640; }
+  .ofc-floor { position: absolute; inset: 42.8% 0 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 7.6cqw, rgba(0,0,0,.25) 7.6cqw 7.8cqw), linear-gradient(180deg, var(--ofc-floor-2), var(--ofc-floor)); }
+  .ofc-lamps { position: absolute; left: 0; right: 0; top: 0; height: 4cqw; display: flex; justify-content: space-around; }
+  .ofc-lamp { position: relative; width: 4cqw; }
+  .ofc-lamp::before { content: ""; position: absolute; left: 1.9cqw; top: 0; width: .25cqw; height: 1.6cqw; background: #3a414b; }
+  .ofc-lamp::after { content: ""; position: absolute; left: .3cqw; top: 1.6cqw; width: 3.4cqw; height: 1.3cqw; border-radius: 2cqw 2cqw .4cqw .4cqw; background: #2f353d;
+    box-shadow: 0 1.2cqw 2.4cqw -.3cqw rgba(255,210,138,.35), inset 0 -.35cqw 0 var(--ofc-lamp); }
+  .ofc-window { position: absolute; left: 2%; top: 9%; width: 17%; height: 24%; border: .4cqw solid var(--ofc-trim); border-radius: .4cqw; overflow: hidden;
+    background: linear-gradient(180deg, #0a1426, #1b2840); }
+  .ofc-window.is-day { background: linear-gradient(180deg, #4f7fb8, #9cc2e6); }
+  .ofc-window svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70%; }
+  .ofc-window::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: .4cqw; background: var(--ofc-trim); }
+  .ofc-wb { position: absolute; left: 73%; top: 8%; width: 18%; background: #e9ecee; color: #1d3f8a; border: .45cqw solid #8f979f; border-radius: .4cqw;
+    padding: .6cqw .9cqw; font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; box-shadow: 0 .8cqw 1.6cqw rgba(0,0,0,.4); }
+  .ofc-wb b { display: block; font-size: max(8px, 1.15cqw); color: #a02626; }
+  .ofc-wb ul { margin: .2cqw 0 0; padding-left: 1.2cqw; font-size: max(7px, .95cqw); line-height: 1.3; }
+  .ofc-clock { position: absolute; left: 93.2%; top: 10%; width: 5.4cqw; height: 5.4cqw; }
+  .ofc-clock svg { display: block; width: 100%; height: 100%; }
+
+  /* Wall TV with the desk's numbers. */
+  .ofc-tv { position: absolute; left: 34%; top: 7%; width: 30%; height: 29%; background: #050607; border: .7cqw solid #2a2f36; border-radius: .8cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(0,0,0,.6); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr 1fr; gap: .4cqw .9cqw; padding: .9cqw 1.1cqw; }
+  .ofc-tv-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: max(7px, .95cqw); color: var(--ofc-muted); letter-spacing: .06em; text-transform: uppercase; }
+  .ofc-tv-cell { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .ofc-tv-cell span { font-size: max(7px, .9cqw); color: var(--ofc-muted); text-transform: uppercase; letter-spacing: .05em; }
+  .ofc-tv-cell b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: max(11px, 2.3cqw); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ofc-up { color: var(--ofc-ok); } .ofc-down { color: var(--ofc-bad); }
+  .ofc-pill { border-radius: 999px; padding: .1cqw .7cqw; border: 1px solid currentColor; text-transform: none; letter-spacing: 0; }
+  .ofc-pill.is-ok { color: var(--ofc-ok); } .ofc-pill.is-warn { color: var(--ofc-warn); } .ofc-pill.is-bad { color: var(--ofc-bad); }
+
+  /* The MD's glass office. */
+  .ofc-glass { position: absolute; left: 1.5%; top: 40%; width: 21%; height: 46%; border: .25cqw solid rgba(170,200,230,.35); border-bottom: none;
+    background: linear-gradient(180deg, rgba(150,185,225,.08), rgba(150,185,225,.03)); border-radius: .5cqw .5cqw 0 0; }
+  .ofc-glass-sign { position: absolute; left: 1.5%; top: 37.6%; width: 21%; text-align: center; font-size: max(7px, .95cqw); color: #b9c4d0; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* Props on the floor. */
+  .ofc-prop { position: absolute; transform: translateX(-50%); }
+  .ofc-prop svg { display: block; width: 100%; height: 100%; }
+
+  /* Interactive layer (drawn by script). */
+  .ofc-layer { position: absolute; inset: 0; }
+  .ofc-station { position: absolute; width: 15cqw; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+  .ofc-station:focus-visible { outline: 2px solid var(--ofc-ok); outline-offset: .4cqw; border-radius: .6cqw; }
+  .ofc-station svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ofc-plate { margin-top: .3cqw; font-size: max(8px, 1.05cqw); white-space: nowrap; padding: .15cqw .7cqw; border-radius: .4cqw; background: rgba(0,0,0,.45); color: var(--ofc-ink); }
+  .ofc-plate.is-open { color: var(--ofc-muted); border: 1px dashed #3b434c; background: transparent; }
+  .ofc-station.is-picked .ofc-plate { outline: 1px solid var(--ofc-ok); }
+  .ofc-station.is-visited .ofc-plate { background: rgba(34,197,94,.18); }
+  .ofc-md { position: absolute; width: 7.2cqw; transform: translate(-50%, -100%); pointer-events: none; }
+  .ofc-md svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ofc-md.is-left svg { transform: scaleX(-1); }
+  .ofc-bubble { position: absolute; z-index: 200; max-width: min(36cqw, 300px); min-width: 150px; width: max-content; background: #f4f1ec; color: #15181c;
+    border-radius: 10px; padding: 7px 10px; font-size: max(11px, 1.15cqw); line-height: 1.35; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    border-left: 4px solid var(--ofc-st, var(--ofc-ok)); pointer-events: none; }
+  .ofc-bubble b { display: block; font-size: max(9px, .9cqw); letter-spacing: .05em; text-transform: uppercase; color: #5b636c; margin-bottom: 2px; }
+  .ofc-bubble.is-warn { --ofc-st: var(--ofc-warn); } .ofc-bubble.is-bad { --ofc-st: var(--ofc-bad); } .ofc-bubble.is-break { --ofc-st: #8b5e3c; }
+  .ofc-leg-a, .ofc-leg-b { transform-box: fill-box; transform-origin: 50% 0; }
   @media (prefers-reduced-motion: no-preference) {
-    .mdo-md.is-walking .mdo-leg-a { animation: mdo-step .5s ease-in-out infinite alternate; }
-    .mdo-md.is-walking .mdo-leg-b { animation: mdo-step .5s ease-in-out infinite alternate-reverse; }
-    .mdo-md.is-walking .mdo-body { animation: mdo-bob .25s ease-in-out infinite alternate; }
-    .mdo-bubble { transition: opacity var(--cds-dur-slow, .3s) var(--cds-ease-out, ease-out); }
+    .ofc-md.is-walking .ofc-leg-a { animation: ofc-step .5s ease-in-out infinite alternate; }
+    .ofc-md.is-walking .ofc-leg-b { animation: ofc-step .5s ease-in-out infinite alternate-reverse; }
+    .ofc-md.is-walking .ofc-body { animation: ofc-bob .25s ease-in-out infinite alternate; }
+    .ofc-typing { animation: ofc-type 1.2s steps(2) infinite; }
   }
-  .mdo-leg-a, .mdo-leg-b { transform-box: fill-box; transform-origin: 50% 0; }
-  @keyframes mdo-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
-  @keyframes mdo-bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+  @keyframes ofc-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes ofc-bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+  @keyframes ofc-type { from { opacity: .45; } to { opacity: 1; } }
+
+  /* Under the room: the team and the MD's rounds. */
+  .ofc-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-lg); }
+  .ofc-panel { background: #0b0d0c; border: 1px solid #1d2220; border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ofc-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ofc-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--ofc-muted); }
+  .ofc-team { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ofc-card { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-md); align-items: start; padding: var(--cds-pad-sm) var(--cds-pad-md); border-radius: 8px; border: 1px solid #1d2220; }
+  .ofc-card.is-picked { border-color: var(--ofc-ok); background: rgba(34,197,94,.06); }
+  .ofc-card.is-open { border-style: dashed; color: var(--ofc-muted); }
+  .ofc-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; grid-row: span 3; background: var(--ofc-c, #3b434c); }
+  .ofc-card b { font-weight: var(--cds-font-weight-medium); }
+  .ofc-card small { color: var(--ofc-muted); font-size: var(--cds-font-size-caption); }
+  .ofc-card p { margin: 0; font-size: var(--cds-font-size-caption); line-height: 1.45; color: #c3cad1; }
+  .ofc-rounds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ofc-rounds li { display: grid; grid-template-columns: auto 6.5em 1fr; gap: var(--cds-gap-sm); align-items: baseline; font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .ofc-rounds li i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--ofc-ok); }
+  .ofc-rounds li.is-warn i { background: var(--ofc-warn); } .ofc-rounds li.is-bad i { background: var(--ofc-bad); }
+  .ofc-rounds li b { font-weight: var(--cds-font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ofc-rounds li span { color: #c3cad1; min-width: 0; }
 
 </style>
 
-<div class="mdo" id="office">
-  <div class="mdo-wall">
-    <div class="mdo-lamps" aria-hidden="true"><span class="mdo-lamp"></span><span class="mdo-lamp"></span><span class="mdo-lamp"></span><span class="mdo-lamp"></span></div>
-    <div class="mdo-top">
-      <div class="mdo-window" aria-hidden="true">
-        <svg viewBox="0 0 180 46" preserveAspectRatio="none" aria-hidden="true">
-          <rect x="0" y="22" width="22" height="24" fill="#0b111b"/><rect x="24" y="10" width="18" height="36" fill="#0d1420"/>
-          <rect x="44" y="26" width="26" height="20" fill="#0a0f18"/><rect x="72" y="4" width="16" height="42" fill="#0e1522"/>
-          <rect x="94" y="18" width="24" height="28" fill="#0b111b"/><rect x="120" y="12" width="14" height="34" fill="#0d1420"/>
-          <rect x="136" y="24" width="22" height="22" fill="#0a0f18"/><rect x="160" y="16" width="20" height="30" fill="#0e1522"/>
-          <g fill="#ffd28a" opacity=".75"><rect x="28" y="16" width="2" height="2"/><rect x="34" y="22" width="2" height="2"/><rect x="76" y="10" width="2" height="2"/>
-          <rect x="82" y="20" width="2" height="2"/><rect x="76" y="30" width="2" height="2"/><rect x="98" y="24" width="2" height="2"/><rect x="124" y="18" width="2" height="2"/>
-          <rect x="128" y="28" width="2" height="2"/><rect x="164" y="22" width="2" height="2"/><rect x="170" y="32" width="2" height="2"/><rect x="50" y="32" width="2" height="2"/></g>
-        </svg>
-      </div>
-      <div class="mdo-plaque"><b>Paper Desk</b><span>Systematic options · paper money only</span></div>
-      <div class="mdo-wb" id="desk-rules">
-        <b>Desk rules</b>
-        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +100%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
-      </div>
-      <div class="mdo-shelf" aria-hidden="true">
-        <svg viewBox="0 0 96 70">
-          <rect x="0" y="0" width="96" height="70" rx="2" fill="#3a2c22"/><rect x="4" y="4" width="88" height="62" fill="#1c1612"/>
-          <rect x="4" y="33" width="88" height="3" fill="#3a2c22"/>
-          <rect x="7" y="9" width="6" height="24" fill="#7a2e2e"/><rect x="14" y="12" width="5" height="21" fill="#2e4f7a"/><rect x="20" y="8" width="7" height="25" fill="#c9b27c"/>
-          <rect x="28" y="13" width="5" height="20" fill="#2f6b4f"/><rect x="34" y="10" width="6" height="23" fill="#4a4f57"/><rect x="45" y="16" width="20" height="5" fill="#8a6d3b" transform="rotate(-18 55 18)"/>
-          <rect x="66" y="11" width="6" height="22" fill="#5b3a6b"/><rect x="73" y="9" width="7" height="24" fill="#2e4f7a"/><rect x="81" y="14" width="6" height="19" fill="#7a2e2e"/>
-          <rect x="7" y="41" width="7" height="24" fill="#2f6b4f"/><rect x="15" y="44" width="5" height="21" fill="#c9b27c"/><rect x="21" y="40" width="6" height="25" fill="#4a4f57"/>
-          <rect x="34" y="52" width="18" height="13" rx="1" fill="#9aa3ad"/><rect x="36" y="54" width="14" height="9" fill="#22c55e" opacity=".5"/>
-          <rect x="60" y="42" width="6" height="23" fill="#7a2e2e"/><rect x="67" y="45" width="5" height="20" fill="#2e4f7a"/><rect x="73" y="41" width="7" height="24" fill="#5b3a6b"/><rect x="81" y="44" width="6" height="21" fill="#c9b27c"/>
-        </svg>
-      </div>
-      <div class="mdo-clocks">
-        <div class="mdo-face" data-draw="ny-face"></div>
-        <span class="mdo-clock" data-draw="ny-clock">—</span>
-      </div>
-    </div>
-    <div class="mdo-screen" id="wall-screen">
-      <div class="mdo-bezel">
+<nav class="dsk-nav" aria-label="Views">
+  <button type="button" class="dsk-tab is-on" data-view="board" aria-pressed="true">Paper Trader Board</button>
+  <button type="button" class="dsk-tab" data-view="office" aria-pressed="false">Trading office</button>
+</nav>
+<section id="board" class="dsk-view">
 <div class="ptb">
   <header class="ptb-head" id="overview">
     <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Long calls and puts · 1 contract · ≤ $350</span></div>
@@ -321,23 +286,82 @@
     </ul>
   </details>
 </div>
+</section>
+
+<section id="office" class="dsk-view" hidden>
+  <div class="ofc">
+    <header class="ofc-head">
+      <h2 class="ofc-title">Trading office</h2>
+      <p class="ofc-lede">The MD runs this floor. He walks the desks, checks the book against the desk rules and keeps every agent on plan. <b data-draw="ofc-seats" data-source="agents">—</b> of 6 agent seats are filled. Click a desk to see who sits there.</p>
+    </header>
+
+    <div class="ofc-room" id="office-room">
+      <div class="ofc-wall"></div>
+      <div class="ofc-base"></div>
+      <div class="ofc-floor"></div>
+      <div class="ofc-lamps" aria-hidden="true"><span class="ofc-lamp"></span><span class="ofc-lamp"></span><span class="ofc-lamp"></span><span class="ofc-lamp"></span><span class="ofc-lamp"></span></div>
+      <div class="ofc-window" aria-hidden="true">
+        <svg viewBox="0 0 180 46" preserveAspectRatio="none">
+          <rect x="0" y="22" width="22" height="24" fill="#0b111b"/><rect x="24" y="10" width="18" height="36" fill="#0d1420"/>
+          <rect x="44" y="26" width="26" height="20" fill="#0a0f18"/><rect x="72" y="4" width="16" height="42" fill="#0e1522"/>
+          <rect x="94" y="18" width="24" height="28" fill="#0b111b"/><rect x="120" y="12" width="14" height="34" fill="#0d1420"/>
+          <rect x="136" y="24" width="22" height="22" fill="#0a0f18"/><rect x="160" y="16" width="20" height="30" fill="#0e1522"/>
+          <g fill="#ffd28a" opacity=".75"><rect x="28" y="16" width="2" height="2"/><rect x="34" y="22" width="2" height="2"/><rect x="76" y="10" width="2" height="2"/>
+          <rect x="82" y="20" width="2" height="2"/><rect x="76" y="30" width="2" height="2"/><rect x="98" y="24" width="2" height="2"/><rect x="124" y="18" width="2" height="2"/>
+          <rect x="128" y="28" width="2" height="2"/><rect x="164" y="22" width="2" height="2"/><rect x="170" y="32" width="2" height="2"/><rect x="50" y="32" width="2" height="2"/></g>
+        </svg>
       </div>
-      <div class="mdo-led" aria-hidden="true"></div>
+      <div class="ofc-tv" id="office-tv">
+        <div class="ofc-tv-top"><span>The desk</span><span class="ofc-pill" data-draw="tv-pill" data-source="md_checks">—</span></div>
+        <div class="ofc-tv-cell"><span>Total P&amp;L</span><b data-draw="tv-total" data-source="summary" data-field="total_pnl" data-row="0">—</b></div>
+        <div class="ofc-tv-cell"><span>Open trades</span><b data-draw="tv-open" data-source="summary" data-field="open_count" data-row="0">—</b></div>
+        <div class="ofc-tv-cell"><span>Realized</span><b data-draw="tv-real" data-source="summary" data-field="realized_pnl" data-row="0">—</b></div>
+        <div class="ofc-tv-cell"><span>Drawdown</span><b data-draw="tv-dd" data-source="md_checks">—</b></div>
+      </div>
+      <div class="ofc-wb" id="desk-rules">
+        <b>Desk rules</b>
+        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +100%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
+      </div>
+      <div class="ofc-clock" data-draw="ofc-clock" aria-label="New York time"></div>
+      <div class="ofc-glass-sign" aria-hidden="true">Managing Director</div>
+      <div class="ofc-glass" aria-hidden="true"></div>
+      <div class="ofc-prop" style="left:12%; top:60%; width:15cqw; z-index:60" aria-hidden="true">
+        <svg viewBox="0 0 150 52"><rect x="10" y="2" width="60" height="30" rx="3" fill="#2a3038"/><rect x="66" y="26" width="8" height="10" fill="#2a3038"/><rect x="88" y="10" width="40" height="24" rx="2" fill="#2a3038"/>
+          <rect x="5" y="34" width="140" height="10" rx="2" fill="#5a4636"/><rect x="10" y="44" width="130" height="8" fill="#43352a"/><rect x="104" y="27" width="10" height="7" rx="1" fill="#efe9e0"/></svg>
+      </div>
+      <div class="ofc-prop" style="left:3.5%; top:30%; width:4.4cqw; z-index:45" aria-hidden="true">
+        <svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg>
+      </div>
+      <div class="ofc-prop" style="left:27%; top:30.5%; width:3.4cqw; z-index:44" aria-hidden="true">
+        <svg viewBox="0 0 22 52"><path d="M4 2h14l1 16H3z" fill="#7cc4e8" opacity=".85"/><rect x="6" y="0" width="10" height="3" rx="1" fill="#5aa2c6"/><rect x="2" y="18" width="18" height="34" rx="2" fill="#dfe3e7"/><rect x="5" y="24" width="4" height="3" fill="#3b82f6"/><rect x="13" y="24" width="4" height="3" fill="#ef4444"/></svg>
+      </div>
+      <div class="ofc-prop" style="left:68.5%; top:33%; width:4.4cqw; z-index:44" aria-hidden="true">
+        <svg viewBox="0 0 30 46"><rect width="30" height="46" rx="2" fill="#5d6670"/><rect x="2" y="2" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="16.5" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="31" width="26" height="13" rx="1" fill="#6c7680"/><g fill="#c9ced3"><rect x="11" y="7" width="8" height="2" rx="1"/><rect x="11" y="21.5" width="8" height="2" rx="1"/><rect x="11" y="36" width="8" height="2" rx="1"/></g></svg>
+      </div>
+      <div class="ofc-prop" style="left:95.5%; top:43%; width:6cqw; z-index:50" aria-hidden="true">
+        <svg viewBox="0 0 44 44"><rect x="0" y="30" width="44" height="14" fill="#3a2c22"/><rect x="0" y="28" width="44" height="3" fill="#4d3b2d"/><rect x="9" y="4" width="22" height="24" rx="2" fill="#2b3036"/><rect x="11" y="6" width="18" height="7" rx="1" fill="#16191d"/><circle cx="25" cy="9.5" r="1.5" fill="#f5a524"/><rect x="15" y="15" width="10" height="3" fill="#16191d"/><rect x="16" y="21" width="8" height="7" rx="1" fill="#efe9e0"/><rect x="34" y="21" width="6" height="7" rx="1" fill="#efe9e0"/></svg>
+      </div>
+      <div class="ofc-prop" style="left:96.5%; top:76%; width:4.4cqw; z-index:95" aria-hidden="true">
+        <svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg>
+      </div>
+      <div class="ofc-layer" data-draw="office-room" data-source="md_checks"></div>
+    </div>
+
+    <div class="ofc-panels">
+      <section class="ofc-panel" id="team">
+        <h3 class="ofc-h2">The team</h3>
+        <p class="ofc-note">The MD is in charge. Each seat gets an agent as it is built, and he checks on all of them.</p>
+        <div class="ofc-team" data-draw="team" data-source="agents"></div>
+      </section>
+      <section class="ofc-panel" id="rounds">
+        <h3 class="ofc-h2">The MD's rounds</h3>
+        <p class="ofc-note">What he checks on every lap of the floor, worst first.</p>
+        <ul class="ofc-rounds" data-draw="rounds" data-source="md_checks"></ul>
+      </section>
     </div>
   </div>
-  <section class="mdo-floor" id="md-rounds" aria-label="The MD's rounds">
-    <div class="mdo-head"><span>The MD's rounds</span><span class="mdo-pill dash-skeleton" data-draw="md-pill" data-source="md_checks">—</span></div>
-    <div class="mdo-props" aria-hidden="true">
-      <div class="mdo-prop is-plant at-4"><svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg></div>
-      <div class="mdo-prop is-cabinet at-21"><svg viewBox="0 0 30 46"><rect width="30" height="46" rx="2" fill="#5d6670"/><rect x="2" y="2" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="16.5" width="26" height="13" rx="1" fill="#6c7680"/><rect x="2" y="31" width="26" height="13" rx="1" fill="#6c7680"/><g fill="#c9ced3"><rect x="11" y="7" width="8" height="2" rx="1"/><rect x="11" y="21.5" width="8" height="2" rx="1"/><rect x="11" y="36" width="8" height="2" rx="1"/></g></svg></div>
-      <div class="mdo-prop is-cooler at-40"><svg viewBox="0 0 22 52"><path d="M4 2h14l1 16H3z" fill="#7cc4e8" opacity=".85"/><rect x="6" y="0" width="10" height="3" rx="1" fill="#5aa2c6"/><rect x="2" y="18" width="18" height="34" rx="2" fill="#dfe3e7"/><rect x="5" y="24" width="4" height="3" fill="#3b82f6"/><rect x="13" y="24" width="4" height="3" fill="#ef4444"/><rect x="4" y="34" width="14" height="1.5" fill="#b9c0c7"/></svg></div>
-      <div class="mdo-prop is-printer at-60"><svg viewBox="0 0 38 34"><rect x="6" y="20" width="26" height="14" fill="#3b424b"/><rect x="1" y="7" width="36" height="14" rx="2" fill="#c7ccd1"/><rect x="8" y="0" width="22" height="8" fill="#f4f4f2"/><rect x="5" y="17" width="28" height="2" fill="#8d959d"/><circle cx="31" cy="11" r="1.4" fill="#22c55e"/></svg></div>
-      <div class="mdo-prop is-coffee at-80"><svg viewBox="0 0 44 44"><rect x="0" y="30" width="44" height="14" fill="#3a2c22"/><rect x="0" y="28" width="44" height="3" fill="#4d3b2d"/><rect x="9" y="4" width="22" height="24" rx="2" fill="#2b3036"/><rect x="11" y="6" width="18" height="7" rx="1" fill="#16191d"/><circle cx="25" cy="9.5" r="1.5" fill="#f5a524"/><rect x="15" y="15" width="10" height="3" fill="#16191d"/><rect x="16" y="21" width="8" height="7" rx="1" fill="#efe9e0"/><rect x="34" y="21" width="6" height="7" rx="1" fill="#efe9e0"/><path d="M19 18v3" stroke="#6b3f22" stroke-width="1.2"/></svg></div>
-      <div class="mdo-prop is-plant at-96"><svg viewBox="0 0 34 62"><path d="M9 46h16l-2 16H11z" fill="#6b4a33"/><rect x="8" y="44" width="18" height="4" rx="1" fill="#7d573c"/><g fill="#2f6b3f"><ellipse cx="17" cy="16" rx="7" ry="11"/><ellipse cx="8" cy="26" rx="6" ry="10" transform="rotate(-30 8 26)"/><ellipse cx="26" cy="27" rx="6" ry="10" transform="rotate(30 26 27)"/><ellipse cx="11" cy="38" rx="5" ry="8" transform="rotate(-50 11 38)"/><ellipse cx="23" cy="38" rx="5" ry="8" transform="rotate(50 23 38)"/></g><path d="M17 44V8" stroke="#24502f" stroke-width="1.5"/></svg></div>
-    </div>
-    <div class="mdo-floor-draw" data-draw="md-floor" data-source="md_checks"></div>
-  </section>
-</div>
+</section>
+
 
 <script>
   const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
@@ -773,8 +797,24 @@
 
 
 <script>
-  /* The MD's rounds. Fixed desk limits (CLAUDE.md desk rules), one constant each. */
-  const MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20 };
+  /* Views: the board and the trading office. A script outside drawings only sets hidden, class and aria. */
+  (() => {
+    const show = (view) => {
+      document.querySelectorAll('.dsk-view').forEach((s) => { s.hidden = s.id !== view; });
+      document.querySelectorAll('.dsk-tab').forEach((b) => {
+        const on = b.dataset.view === view;
+        b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      if (window.dash && dash.setLink) dash.setLink(view);
+    };
+    document.querySelectorAll('.dsk-tab').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+    if (location.hash === '#office') show('office');
+  })();
+</script>
+
+<script>
+  /* Fixed desk limits (CLAUDE.md desk rules), one constant each. */
+  window.MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20, seats: 6 };
   const mdNum = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
   const mdTime = (s) => { const t = String(s); return new Date(/^\d{4}-\d{2}-\d{2}$/.test(t) ? t + 'T21:00:00Z' : t); };
   const MD_RANK = { bad: 0, warn: 1, ok: 2 };
@@ -791,16 +831,13 @@
       const closed = trades.filter((t) => t.status === 'CLOSED').concat(dClosed);
       const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`;
       const out = [];
-
       const n = open.length;
       out.push({ key: 'book', tag: 'Book', level: n >= MD.maxOpen ? 'warn' : 'ok',
         text: n >= MD.maxOpen ? `${n} of ${MD.maxOpen} seats filled. No new swing trade until one closes.`
           : `${n} of ${MD.maxOpen} positions open. Room for ${MD.maxOpen - n} more, if the screen earns it.` });
-
       const risk = open.concat(dOpen).reduce((a, t) => a + (mdNum(t.cost_usd) || 0), 0);
       out.push({ key: 'risk', tag: 'Risk', level: risk > MD.maxRisk ? 'bad' : risk > 0.8 * MD.maxRisk ? 'warn' : 'ok',
         text: `${usd(risk)} of premium at risk against the ${usd(MD.maxRisk)} cap.` });
-
       let peak = MD.book, dd = 0, seen = 0;
       history.forEach((h) => {
         const oc = mdNum(h.open_count), po = mdNum(h.priced_open), tot = mdNum(h.total_pnl);
@@ -810,27 +847,23 @@
         const eq = MD.book + tot + day;
         peak = Math.max(peak, eq); dd = (peak - eq) / peak; seen += 1;
       });
-      out.push(seen === 0 ? { key: 'dd', tag: 'Drawdown', level: 'warn', text: 'No priced P&L history yet, so no drawdown to check.' }
-        : { key: 'dd', tag: 'Drawdown', level: dd >= MD.kill ? 'bad' : dd >= MD.kill / 2 ? 'warn' : 'ok',
+      out.push(seen === 0 ? { key: 'dd', tag: 'Drawdown', level: 'warn', value: null, text: 'No priced P&L history yet, so no drawdown to check.' }
+        : { key: 'dd', tag: 'Drawdown', level: dd >= MD.kill ? 'bad' : dd >= MD.kill / 2 ? 'warn' : 'ok', value: dd,
             text: dd >= MD.kill ? `Down ${p1(dd)} from the peak. Kill switch is on: no new trades.`
               : dd <= 0 ? 'At the equity peak. Kill switch trips at 15% down.'
               : `Down ${p1(dd)} from the peak. Kill switch trips at 15%.` });
-
       const calls = open.filter((t) => t.type === 'call').length, puts = n - calls;
       if (n >= 3 && (calls === 0 || puts === 0)) {
-        out.push({ key: 'dir', tag: 'Direction', level: 'warn',
-          text: `All ${n} open trades are ${calls ? 'calls' : 'puts'}. One move against us hits every one of them.` });
+        out.push({ key: 'dir', tag: 'Direction', level: 'warn', text: `All ${n} open trades are ${calls ? 'calls' : 'puts'}. One move against us hits every one of them.` });
       } else if (n > 0) {
         out.push({ key: 'dir', tag: 'Direction', level: 'ok', text: `${calls} ${calls === 1 ? 'call' : 'calls'}, ${puts} ${puts === 1 ? 'put' : 'puts'}. The book isn't one bet.` });
       }
-
       const markBy = new Map(marks.map((m) => [m.trade_id, m]));
       const today = new Date(); today.setUTCHours(0, 0, 0, 0);
       open.forEach((t) => {
         const m = markBy.get(t.trade_id), bid = mdNum(m?.bid), entry = mdNum(t.entry_price);
         const stop = mdNum(t.stop_price), target = mdNum(t.target_exit_price);
-        const exit = new Date(String(t.planned_exit_date).slice(0, 10) + 'T00:00:00Z');
-        const days = Math.round((exit - today) / 864e5);
+        const days = Math.round((new Date(String(t.planned_exit_date).slice(0, 10) + 'T00:00:00Z') - today) / 864e5);
         const when = days <= 0 ? 'Planned exit is today.' : `${days} ${days === 1 ? 'day' : 'days'} to the planned exit.`;
         let level = 'ok', text;
         if (bid === null || !entry) { level = 'warn'; text = "No bid on the last mark, so I can't check the stop."; }
@@ -842,142 +875,185 @@
         out.push({ key: t.trade_id, tag: label(t), level, text });
       });
       dOpen.forEach((t) => out.push({ key: t.trade_id, tag: `Day ${t.ticker}`, level: 'warn', text: `${label(t)} day trade is open. It must be flat by 15:45 ET.` }));
-
       const wins = closed.filter((t) => (mdNum(t.pnl_usd) || 0) > 0).length;
-      out.push({ key: 'record', tag: 'Record', level: 'ok',
-        text: `${closed.length} closed, ${wins} won. No verdict on the strategy before ${MD.judgeAt} closed trades.` });
-
+      out.push({ key: 'record', tag: 'Record', level: 'ok', text: `${closed.length} closed, ${wins} won. No verdict on the strategy before ${MD.judgeAt} closed trades.` });
       return out.map((r, i) => ({ ...r, order: i })).sort((a, b) => (MD_RANK[a.level] - MD_RANK[b.level]) || (a.order - b.order));
     },
   });
 
-  dash.draw('md-pill', (el) => {
-    const s = dash.data('md_checks');
-    el.classList.remove('is-ok', 'is-warn', 'is-bad', 'dash-skeleton');
-    if (s.status !== 'ok' || !s.data) { el.textContent = s.status === 'error' ? "Checks didn't load" : '—'; return; }
-    const bad = s.data.filter((r) => r.level === 'bad').length, warn = s.data.filter((r) => r.level === 'warn').length;
-    el.textContent = bad ? `${bad} need${bad === 1 ? 's' : ''} action` : warn ? `${warn} to watch` : 'On plan';
-    el.classList.add(bad ? 'is-bad' : warn ? 'is-warn' : 'is-ok');
+  /* Small readers shared by the office drawings. */
+  window.ofc = {
+    rows: (id) => { const s = dash.data(id); return s.status === 'ok' && Array.isArray(s.data) ? s.data : null; },
+    seated: (agents) => (agents || []).filter((a) => a.kind !== 'md' && mdNum(a.seat) !== null && mdNum(a.seat) >= 1 && mdNum(a.seat) <= MD.seats),
+    md: (agents) => (agents || []).find((a) => a.kind === 'md'),
+    pill: (checks) => {
+      const bad = checks.filter((r) => r.level === 'bad').length, warn = checks.filter((r) => r.level === 'warn').length;
+      return { text: bad ? `${bad} need${bad === 1 ? 's' : ''} action` : warn ? `${warn} to watch` : 'On plan', level: bad ? 'bad' : warn ? 'warn' : 'ok' };
+    },
+  };
+
+  dash.draw('ofc-seats', (el) => { const a = ofc.rows('agents'); el.textContent = a ? String(ofc.seated(a).length) : '—'; });
+  dash.draw('tv-pill', (el) => {
+    const c = ofc.rows('md_checks'); el.classList.remove('is-ok', 'is-warn', 'is-bad');
+    if (!c) { el.textContent = '—'; return; }
+    const p = ofc.pill(c); el.textContent = p.text; el.classList.add(`is-${p.level}`);
+  });
+  const tvMoney = (field) => (el) => {
+    const r = ptb.row('summary'); el.classList.remove('ofc-up', 'ofc-down');
+    if (!r) { el.textContent = '—'; return; }
+    el.textContent = ptb.money(r[field]); if (r[field] > 0) el.classList.add('ofc-up'); if (r[field] < 0) el.classList.add('ofc-down');
+  };
+  dash.draw('tv-total', tvMoney('total_pnl'));
+  dash.draw('tv-real', tvMoney('realized_pnl'));
+  dash.draw('tv-open', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.open_count) : '—'; });
+  dash.draw('tv-dd', (el) => {
+    const c = ofc.rows('md_checks'); const d = c && c.find((r) => r.key === 'dd');
+    el.textContent = d && d.value !== null && d.value !== undefined ? d3.format('.1%')(d.value) : '—';
   });
 
-  const MD_SVG = '<svg viewBox="0 0 40 66" role="img" aria-label="The MD">'
+  dash.draw('team', (el) => {
+    const a = ofc.rows('agents');
+    el.replaceChildren();
+    if (!a) { const p = document.createElement('p'); p.className = 'ofc-note'; p.textContent = dash.data('agents').status === 'error' ? "The team list didn't load." : '—'; el.append(p); return; }
+    const card = (agent, seat) => {
+      const c = document.createElement('div'); c.className = 'ofc-card' + (agent ? '' : ' is-open'); c.dataset.seat = String(seat);
+      const dot = document.createElement('i'); dot.className = 'ofc-dot'; if (agent && /^#[0-9a-f]{3,8}$/i.test(String(agent.color || ''))) dot.style.setProperty('--ofc-c', agent.color);
+      const name = document.createElement('b'); const sub = document.createElement('small'); const p = document.createElement('p');
+      if (agent) { name.textContent = agent.name || 'Agent'; sub.textContent = [agent.title, seat ? `Seat ${seat}` : 'Glass office'].filter(Boolean).join(' · '); p.textContent = [agent.role, agent.status ? `Now: ${agent.status}` : ''].filter(Boolean).join(' '); }
+      else { name.textContent = `Seat ${seat}: open`; sub.textContent = 'No agent yet'; p.textContent = 'The next agent you build sits here.'; }
+      c.append(dot, name, sub, p); return c;
+    };
+    const md = ofc.md(a); if (md) el.append(card(md, 0));
+    const seated = ofc.seated(a);
+    for (let i = 1; i <= MD.seats; i++) el.append(card(seated.find((x) => mdNum(x.seat) === i) || null, i));
+  });
+
+  dash.draw('rounds', (el) => {
+    const c = ofc.rows('md_checks'); el.replaceChildren();
+    (c || []).forEach((r) => {
+      const li = document.createElement('li'); li.className = `is-${r.level}`;
+      const i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = r.tag; s.textContent = r.text; li.append(i, b, s); el.append(li);
+    });
+  });
+
+  const OFC_MD_SVG = '<svg viewBox="0 0 40 66" role="img" aria-label="The MD">'
     + '<ellipse cx="20" cy="64" rx="11" ry="2" fill="#000" opacity=".45"/>'
-    + '<g class="mdo-leg-b"><rect x="14.5" y="40" width="5" height="21" rx="1.5" fill="#1b1f25"/><rect x="13.5" y="59.5" width="8" height="4" rx="1.5" fill="#0b0d10"/></g>'
-    + '<g class="mdo-leg-a"><rect x="20.5" y="40" width="5" height="21" rx="1.5" fill="#262b33"/><rect x="20" y="59.5" width="8.5" height="4" rx="1.5" fill="#0e1014"/></g>'
-    + '<g class="mdo-body">'
-    + '<rect x="11" y="20" width="18" height="23" rx="4" fill="#1f2f4d"/>'
-    + '<polygon points="16.5,20 23.5,20 20,28.5" fill="#eef0f2"/>'
-    + '<polygon points="19.2,21.5 20.8,21.5 21.6,30 20,32.5 18.4,30" fill="#9e2a2f"/>'
-    + '<rect x="10" y="22" width="4.5" height="15" rx="2" fill="#1a2842"/>'
+    + '<g class="ofc-leg-b"><rect x="14.5" y="40" width="5" height="21" rx="1.5" fill="#1b1f25"/><rect x="13.5" y="59.5" width="8" height="4" rx="1.5" fill="#0b0d10"/></g>'
+    + '<g class="ofc-leg-a"><rect x="20.5" y="40" width="5" height="21" rx="1.5" fill="#262b33"/><rect x="20" y="59.5" width="8.5" height="4" rx="1.5" fill="#0e1014"/></g>'
+    + '<g class="ofc-body"><rect x="11" y="20" width="18" height="23" rx="4" fill="#1f2f4d"/><polygon points="16.5,20 23.5,20 20,28.5" fill="#eef0f2"/>'
+    + '<polygon points="19.2,21.5 20.8,21.5 21.6,30 20,32.5 18.4,30" fill="#9e2a2f"/><rect x="10" y="22" width="4.5" height="15" rx="2" fill="#1a2842"/>'
     + '<rect x="24.5" y="22" width="4.5" height="13" rx="2" fill="#1a2842" transform="rotate(-28 26.7 23)"/>'
     + '<rect x="27" y="25" width="9" height="12.5" rx="1.5" fill="#2b3138"/><rect x="28" y="26.2" width="7" height="10" rx=".8" fill="#7fd09c" opacity=".85"/>'
-    + '<path d="M29 29h5M29 31h3.5M29 33h4.5" stroke="#1b4d31" stroke-width=".8"/>'
-    + '<circle cx="28" cy="33" r="2" fill="#d9ad8a"/>'
-    + '<rect x="18" y="16" width="4" height="5" fill="#d9ad8a"/>'
-    + '<circle cx="20" cy="11" r="7" fill="#e3b995"/>'
+    + '<circle cx="28" cy="33" r="2" fill="#d9ad8a"/><rect x="18" y="16" width="4" height="5" fill="#d9ad8a"/><circle cx="20" cy="11" r="7" fill="#e3b995"/>'
     + '<path d="M13 11 Q12.6 3.2 20 3.4 Q27.4 3.2 27 10.2 Q25.6 7 20.5 6.6 Q15 6.8 13 11Z" fill="#c3c7cc"/>'
     + '<rect x="21.6" y="9.4" width="4.2" height="2.8" rx="1" fill="none" stroke="#1d2126" stroke-width=".8"/>'
-    + '<path d="M22.5 14.8h2.6" stroke="#8a5d48" stroke-width=".8" stroke-linecap="round"/>'
-    + '</g></svg>';
+    + '<path d="M22.5 14.8h2.6" stroke="#8a5d48" stroke-width=".8" stroke-linecap="round"/></g></svg>';
 
-  dash.draw('md-floor', {
+  /* One workstation: chair, an agent if seated, two monitors and a desk. Colors come only from a checked hex. */
+  const ofcDesk = (agent) => {
+    const col = agent && /^#[0-9a-f]{3,8}$/i.test(String(agent.color || '')) ? agent.color : '#4b5563';
+    const glow = agent ? '#7fd09c' : '#1a1f25';
+    return '<svg viewBox="0 0 150 78" aria-hidden="true">'
+      + '<rect x="58" y="6" width="34" height="40" rx="7" fill="#1d2228"/>'
+      + (agent ? `<rect x="57" y="30" width="36" height="24" rx="9" fill="${col}"/><circle cx="75" cy="21" r="9.5" fill="#d9ad8a"/><path d="M65.5 20 Q66 10 75 10.5 Q84 10 84.5 20 Q80 15 75 15 Q70 15 65.5 20Z" fill="#2b2420"/>` : '')
+      + `<rect x="18" y="22" width="40" height="27" rx="2" fill="#2a3038"/><rect x="18" y="22" width="40" height="2.5" fill="${glow}" class="${agent ? 'ofc-typing' : ''}"/><rect x="35" y="48" width="6" height="5" fill="#2a3038"/>`
+      + `<rect x="92" y="22" width="40" height="27" rx="2" fill="#2a3038"/><rect x="92" y="22" width="40" height="2.5" fill="${glow}"/><rect x="109" y="48" width="6" height="5" fill="#2a3038"/>`
+      + '<rect x="4" y="52" width="142" height="10" rx="2" fill="#5a4636"/><rect x="9" y="62" width="132" height="16" fill="#43352a"/>'
+      + '<rect x="64" y="54" width="22" height="3" rx="1" fill="#1d2228"/></svg>';
+  };
+
+  dash.draw('office-room', {
     mount(el) {
       const moving = window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
-      const desks = document.createElement('div');
-      const md = document.createElement('div'); md.className = 'mdo-md'; md.innerHTML = MD_SVG;
-      const bubble = document.createElement('div'); bubble.className = 'mdo-bubble'; bubble.hidden = true;
+      const stations = document.createElement('div');
+      const md = document.createElement('div'); md.className = 'ofc-md'; md.innerHTML = OFC_MD_SVG;
+      const bubble = document.createElement('div'); bubble.className = 'ofc-bubble'; bubble.hidden = true;
       const bTag = document.createElement('b'), bText = document.createElement('span'); bubble.append(bTag, bText);
-      const sr = document.createElement('ul'); sr.className = 'mdo-sr';
-      el.append(desks, md, bubble, sr);
-      const S = { rows: [], desks: [], idx: -1, x: 40, target: 40, phase: 'idle', until: 0, last: 0, raf: 0, onBreak: false, breaks: 0 };
-      const BREAK_LINES = ['Coffee. Then another round.', 'Refill, then back to the book.', 'Two minutes off the floor. The stops stay where they are.'];
-      const coffeeX = () => (el.clientWidth || 600) * 0.80;
+      el.append(stations, md, bubble);
+      const SEAT_X = [36, 58, 80], ROW_TOP = [46.5, 68.5], ROW_FEET = [61, 83];
+      const spots = { office: [12, 82], tv: [49, 47.5], coffee: [91.5, 57] };
+      for (let i = 0; i < MD.seats; i++) spots['seat' + (i + 1)] = [SEAT_X[i % 3] + 9.5, ROW_FEET[Math.floor(i / 3)]];
+      const ROUTE = ['tv', 'seat1', 'seat2', 'seat3', 'tv', 'seat6', 'seat5', 'seat4', 'office', 'coffee'];
+      const BREAKS = ['Coffee. Then another lap.', 'Refill, then back to the book.', 'Two minutes off the floor. The stops stay where they are.'];
+      const S = { checks: [], agents: [], step: -1, check: -1, x: 12, y: 82, to: null, phase: 'idle', until: 0, last: 0, raf: 0, laps: 0, picked: null, empties: 0 };
+      const W = () => el.clientWidth || 800, H = () => el.clientHeight || 450;
+      const placeMd = () => { md.style.left = S.x + '%'; md.style.top = S.y + '%'; md.style.zIndex = String(Math.round(S.y)); };
 
-      const deskX = (i, n, w) => n <= 1 ? w / 2 : 34 + i * (Math.max(w - 68, 0) / (n - 1));
-      S.layout = () => {
-        const w = el.clientWidth || 600;
-        S.desks.forEach((d, i) => { d.x = deskX(i, S.desks.length, w); d.el.style.left = d.x + 'px'; });
-        if (S.phase !== 'walk' && S.onBreak) { S.x = coffeeX(); S.target = S.x; }
-        else if (S.phase !== 'walk' && S.desks[S.idx]) { S.x = S.desks[S.idx].x; S.target = S.x; }
-        md.style.left = S.x + 'px';
-        if (!bubble.hidden) S.place();
-      };
-      S.place = () => {
-        const w = el.clientWidth || 600, bw = bubble.offsetWidth || 240;
-        bubble.style.left = Math.max(8, Math.min(S.x - bw / 2, w - bw - 8)) + 'px';
-      };
-      S.set = (rows) => {
-        const keep = S.rows[S.idx]?.key;
-        S.rows = rows;
-        desks.replaceChildren(); S.desks = [];
-        rows.forEach((r) => {
-          const d = document.createElement('div'); d.className = `mdo-desk is-${r.level}`;
-          const mon = document.createElement('div'); mon.className = 'mdo-mon';
-          const tab = document.createElement('div'); tab.className = 'mdo-table';
-          const tag = document.createElement('div'); tag.className = 'mdo-tag'; tag.textContent = r.tag;
-          d.append(mon, tab, tag); desks.append(d); S.desks.push({ el: d, x: 0 });
-        });
-        sr.replaceChildren(...rows.map((r) => { const li = document.createElement('li'); li.textContent = `${r.tag}: ${r.text}`; return li; }));
-        const again = rows.findIndex((r) => r.key === keep);
-        S.idx = again >= 0 ? again : -1;
-        S.layout();
-        if (S.idx >= 0 && S.phase === 'talk' && !S.onBreak) S.say(); else if (S.phase === 'idle') S.next();
-      };
-      S.say = () => {
-        const r = S.rows[S.idx]; if (!r) return;
-        S.desks.forEach((d, i) => d.el.classList.toggle('is-active', i === S.idx));
-        bubble.className = `mdo-bubble is-${r.level}`;
-        bTag.textContent = r.tag; bText.textContent = r.text; bubble.hidden = false; S.place();
-      };
-      S.sayBreak = () => {
-        S.desks.forEach((d) => d.el.classList.remove('is-active'));
-        bubble.className = 'mdo-bubble is-break';
-        bTag.textContent = 'Break'; bText.textContent = BREAK_LINES[(S.breaks - 1) % BREAK_LINES.length]; bubble.hidden = false; S.place();
-      };
-      S.next = () => {
-        if (!S.rows.length) { S.phase = 'idle'; return; }
-        if (!S.onBreak && S.idx === S.rows.length - 1) {
-          S.onBreak = true; S.breaks += 1; S.target = coffeeX(); S.phase = 'walk'; bubble.hidden = true;
-          S.desks.forEach((d) => d.el.classList.remove('is-active'));
-          if (!moving) { S.x = S.target; md.style.left = S.x + 'px'; }
-          return;
+      S.build = () => {
+        stations.replaceChildren();
+        const seated = ofc.seated(S.agents);
+        for (let i = 1; i <= MD.seats; i++) {
+          const agent = seated.find((a) => mdNum(a.seat) === i) || null;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ofc-station' + (S.picked === i ? ' is-picked' : ''); b.dataset.seat = String(i);
+          b.style.left = SEAT_X[(i - 1) % 3] + '%'; b.style.top = ROW_TOP[Math.floor((i - 1) / 3)] + '%'; b.style.zIndex = String(Math.round(ROW_FEET[Math.floor((i - 1) / 3)] - 1));
+          b.setAttribute('aria-label', agent ? `Seat ${i}: ${agent.name}` : `Seat ${i}: open`);
+          b.innerHTML = ofcDesk(agent);
+          const plate = document.createElement('span'); plate.className = 'ofc-plate' + (agent ? '' : ' is-open'); plate.textContent = agent ? agent.name : `Seat ${i} · open`;
+          b.append(plate);
+          b.addEventListener('click', () => { S.picked = i; S.goTo('seat' + i, true); S.mark(); });
+          stations.append(b);
         }
-        S.onBreak = false;
-        S.idx = (S.idx + 1) % S.rows.length;
-        S.target = S.desks[S.idx].x; S.phase = 'walk'; bubble.hidden = true;
-        S.desks.forEach((d) => d.el.classList.remove('is-active'));
-        if (!moving) { S.x = S.target; md.style.left = S.x + 'px'; }
+        S.mark();
       };
+      S.mark = () => {
+        stations.querySelectorAll('.ofc-station').forEach((b) => b.classList.toggle('is-picked', Number(b.dataset.seat) === S.picked));
+        document.querySelectorAll('.ofc-card').forEach((c) => c.classList.toggle('is-picked', Number(c.dataset.seat) === S.picked));
+      };
+      S.line = (spot) => {
+        if (spot === 'tv') {
+          if (!S.checks.length) return { tag: 'The desk', text: 'Waiting for the numbers.', level: 'ok' };
+          S.check = (S.check + 1) % S.checks.length; const c = S.checks[S.check]; return { tag: c.tag, text: c.text, level: c.level };
+        }
+        if (spot === 'office') { const p = ofc.pill(S.checks); return { tag: 'Managing Director', text: p.level === 'ok' ? 'Book is on plan. Next lap in a minute.' : `Lap done: ${p.text.toLowerCase()}. It's on the wall.`, level: p.level }; }
+        if (spot === 'coffee') { S.laps += 1; return { tag: 'Break', text: BREAKS[(S.laps - 1) % BREAKS.length], level: 'break' }; }
+        const i = Number(spot.slice(4)); const agent = ofc.seated(S.agents).find((a) => mdNum(a.seat) === i);
+        if (agent) return { tag: agent.name, text: agent.status ? `${agent.name}: ${agent.status}` : `${agent.name}, report to me when the run is done.`, level: 'ok' };
+        return { tag: `Seat ${i}`, text: `Seat ${i} is open. The next agent sits here, and reports to me.`, level: 'ok' };
+      };
+      S.say = (spot) => {
+        const l = S.line(spot);
+        bubble.className = `ofc-bubble is-${l.level}`; bTag.textContent = l.tag; bText.textContent = l.text; bubble.hidden = false;
+        const bw = bubble.offsetWidth || 220, px = S.x / 100 * W();
+        bubble.style.left = Math.max(6, Math.min(px - bw / 2, W() - bw - 6)) + 'px';
+        bubble.style.top = Math.max(4, S.y / 100 * H() - md.offsetHeight - bubble.offsetHeight - 8) + 'px';
+        stations.querySelectorAll('.ofc-station').forEach((b) => b.classList.toggle('is-visited', spot === 'seat' + b.dataset.seat));
+      };
+      S.goTo = (spot, now) => {
+        S.to = spot; S.phase = 'walk'; bubble.hidden = true;
+        stations.querySelectorAll('.ofc-station').forEach((b) => b.classList.remove('is-visited'));
+        if (!moving) { [S.x, S.y] = spots[spot]; placeMd(); }
+        if (now) S.until = 0;
+      };
+      S.next = () => { S.step = (S.step + 1) % ROUTE.length; S.goTo(ROUTE[S.step]); };
       const frame = (t) => {
         const dt = S.last ? Math.min((t - S.last) / 1000, 0.1) : 0; S.last = t;
-        if (S.phase === 'walk') {
-          const step = 70 * dt, gap = S.target - S.x;
-          if (Math.abs(gap) <= step || !moving) {
-            S.x = S.target; S.phase = 'talk'; S.until = t + (moving ? 4600 : 7000); if (S.onBreak) S.sayBreak(); else S.say();
-            md.classList.remove('is-walking');
+        if (S.phase === 'walk' && S.to) {
+          const [tx, ty] = spots[S.to]; const w = W(), h = H();
+          const dx = (tx - S.x) / 100 * w, dy = (ty - S.y) / 100 * h, dist = Math.hypot(dx, dy), step = 0.11 * w * dt;
+          if (dist <= step || !moving) {
+            S.x = tx; S.y = ty; S.phase = 'talk'; S.until = t + (moving ? 4800 : 7000); md.classList.remove('is-walking'); placeMd(); S.say(S.to);
           } else {
-            S.x += Math.sign(gap) * step;
-            md.classList.add('is-walking'); md.classList.toggle('is-left', gap < 0);
+            S.x += dx / dist * step / w * 100; S.y += dy / dist * step / h * 100;
+            md.classList.add('is-walking'); md.classList.toggle('is-left', dx < 0); placeMd();
           }
-          md.style.left = S.x + 'px';
-        } else if (S.phase === 'talk' && t > S.until) {
-          S.next();
-        }
+        } else if (S.phase === 'talk' && t > S.until) { S.next(); }
         S.raf = requestAnimationFrame(frame);
       };
-      md.style.left = S.x + 'px';
+      placeMd();
       S.raf = requestAnimationFrame(frame);
       return S;
     },
     update(el, S) {
-      const s = dash.data('md_checks');
-      if (s.status === 'ok' && Array.isArray(s.data)) S.set(s.data);
-      else S.layout();
+      const c = ofc.rows('md_checks'), a = ofc.rows('agents');
+      S.checks = c || []; S.agents = a || [];
+      S.build();
+      if (S.phase === 'idle' && (c || a)) S.next();
     },
     unmount(el, S) { cancelAnimationFrame(S.raf); },
   });
 
-  dash.draw('ny-face', {
+  dash.draw('ofc-clock', {
     mount(el) {
       const ns = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 58 58'); svg.setAttribute('role', 'img');
@@ -991,26 +1067,10 @@
       const tick = () => {
         const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', hour12: false })
           .formatToParts(new Date()).map((x) => [x.type, x.value]));
-        const h = Number(p.hour) % 12, m = Number(p.minute);
-        hr.setAttribute('transform', `rotate(${h * 30 + m / 2} 29 29)`); mn.setAttribute('transform', `rotate(${m * 6} 29 29)`);
-        svg.setAttribute('aria-label', `Wall clock, New York ${Number(p.hour) % 24}:${p.minute}`);
-      };
-      tick();
-      return { id: setInterval(tick, 20000) };
-    },
-    update() {},
-    unmount(el, m) { clearInterval(m.id); },
-  });
-
-  dash.draw('ny-clock', {
-    mount(el) {
-      const tick = () => {
-        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
-          .formatToParts(new Date()).map((p) => [p.type, p.value]));
-        const mins = (Number(parts.hour) % 24) * 60 + Number(parts.minute);
-        const open = !['Sat', 'Sun'].includes(parts.weekday) && mins >= 570 && mins < 960;
-        const state = document.createElement('span'); state.className = open ? 'is-open' : ''; state.textContent = open ? 'Market open' : 'Market closed';
-        el.replaceChildren(`New York ${String(Number(parts.hour) % 24).padStart(2, '0')}:${parts.minute} · `, state);
+        const h24 = Number(p.hour) % 24, m = Number(p.minute);
+        hr.setAttribute('transform', `rotate(${(h24 % 12) * 30 + m / 2} 29 29)`); mn.setAttribute('transform', `rotate(${m * 6} 29 29)`);
+        svg.setAttribute('aria-label', `Wall clock, New York ${h24}:${p.minute}`);
+        document.querySelectorAll('.ofc-window').forEach((w) => w.classList.toggle('is-day', h24 >= 7 && h24 < 17));
       };
       tick();
       return { id: setInterval(tick, 20000) };

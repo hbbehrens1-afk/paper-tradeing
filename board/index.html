@@ -230,7 +230,7 @@
 
   <section class="ptb-section" id="open-trades">
     <h2 class="ptb-h2">Open trades</h2>
-    <p class="ptb-note">The bar runs from the −50% stop to the +100% target; the dot is where the option sits now.</p>
+    <p class="ptb-note">The bar runs from the −50% stop to the +75% target; the dot is where the option sits now.</p>
     <div class="ptb-cards" data-draw="open-cards" data-source="open_view"></div>
   </section>
 
@@ -341,7 +341,7 @@
       </div>
       <div class="ofc-wb" id="desk-rules">
         <b>Desk rules</b>
-        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +100%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
+        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +75%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
       </div>
       <div class="ofc-clock" data-draw="ofc-clock" aria-label="New York time"></div>
       <div class="ofc-glass-sign" aria-hidden="true">Managing Director</div>
@@ -597,11 +597,11 @@
       }
       card.append(pnl);
 
-      // stop (-50%) .. target (+100%) range
+      // stop (-50%) .. target (+75%, Henry 2026-11-23) range
       const range = mk('div', 'ptb-range');
       const bar = mk('div', 'ptb-range-bar');
       bar.setAttribute('role', 'img');
-      const lo = -50, hi = 100;
+      const lo = -50, hi = 75;
       const pos = (v) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))}%`;
       const zero = mk('div', 'ptb-range-zero');
       zero.style.left = pos(0);
@@ -611,10 +611,10 @@
         dot.style.left = pos(t.pnl_pct);
         dot.style.background = t.pnl_pct >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
         bar.append(dot);
-        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −50% stop to the +100% target`);
+        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −50% stop to the +75% target`);
       }
       const ends = mk('div', 'ptb-range-ends');
-      ends.append(mk('span', '', 'Stop −50%'), mk('span', '', 'Entry'), mk('span', '', 'Target +100%'));
+      ends.append(mk('span', '', 'Stop −50%'), mk('span', '', 'Entry'), mk('span', '', 'Target +75%'));
       range.append(bar, ends);
       card.append(range);
 
@@ -888,7 +888,7 @@
 
 <script>
   /* Fixed desk limits (CLAUDE.md desk rules), one constant each. */
-  window.MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20, seats: 6 };
+  window.MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20, seats: 6, target: 0.75 };
   const mdNum = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
   const mdTime = (s) => { const t = String(s); return new Date(/^\d{4}-\d{2}-\d{2}$/.test(t) ? t + 'T21:00:00Z' : t); };
   const MD_RANK = { bad: 0, warn: 1, ok: 2 };
@@ -939,7 +939,7 @@
       const today = new Date(); today.setUTCHours(0, 0, 0, 0);
       open.forEach((t) => {
         const m = markBy.get(t.trade_id), bid = mdNum(m?.bid), entry = mdNum(t.entry_price);
-        const stop = mdNum(t.stop_price), target = mdNum(t.target_exit_price);
+        const stop = mdNum(t.stop_price), target = entry ? Math.round(entry * (1 + MD.target) * 100) / 100 : null;
         const days = Math.round((new Date(String(t.planned_exit_date).slice(0, 10) + 'T00:00:00Z') - today) / 864e5);
         const when = days <= 0 ? 'Planned exit is today.' : `${days} ${days === 1 ? 'day' : 'days'} to the planned exit.`;
         let level = 'ok', text;

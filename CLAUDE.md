@@ -53,12 +53,12 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 
 <day trading rules> (added 2026-11-17 at Henry's request; separate from the swing hard rules above, which they do not change)
 - Long calls or long puts only, 1 contract each, logged to daytrades.csv (never trades.csv).
-- At most 2 day trades per calendar day; combined cost (ask × 100) ≤ $500 and each ≤ $350. They do not count toward the 5/day swing cap, but they do count toward the $2,000 total-at-risk cap.
+- At most 4 day trades per calendar day; combined cost (ask × 100) ≤ $1,000 and each ≤ $350 (raised from 2 and $500 by Henry on 2026-11-23). They do not count toward the 5/day swing cap, but they do count toward the $2,000 total-at-risk cap.
 - Expiry 0–14 DTE. Flag 0DTE as HIGH RISK.
 - Liquidity: OI ≥ 1000, today's volume ≥ 500, (ask − bid)/mid ≤ 5% (a same-day round trip pays the spread twice).
 - Catalyst dated TODAY: news or a filing since the prior close, earnings released this morning, a scheduled macro release today, or an unusual opening move confirmed on yfinance 5-minute bars (price vs VWAP, opening-range breakout, relative volume). No same-day catalyst = no day trade.
 - est_prob_profit: same lognormal formula, with T in trading time = (trading hours left until 15:45 NY / 6.5) / 252, and BE = the underlying price at 15:45 at which the option's model bid (same IV, minus half the spread) equals the entry ask (daytrade_screener.py's breakeven_1545). Report it honestly.
-- Exits, checked only at the EVENING run and the DAYTRADE CLOSE run (not continuously; the journal says so): bid ≥ entry × 1.40 → "target"; bid ≤ entry × 0.75 → "stop"; DAYTRADE CLOSE run → "eod" at bid.
+- Exits, checked about every 30 minutes from the trade's entry to the close (the two intraday closers, the DAYTRADE MIDDAY run, EVENING and DAYTRADE CLOSE; not continuously, and the journal says so): bid ≥ entry × 1.40 → "target"; bid ≤ entry × 0.75 → "stop"; DAYTRADE CLOSE run → "eod" at bid.
 - Never held overnight. If a close fails or a run starts after 16:00 NY, leave it OPEN, list it under NEEDS HENRY, and close it at the bid in the next in-hours run with exit_reason "eod_late". Never close on an after-hours quote.
 - No day trade opens after 13:00 NY or outside regular hours.
 - All integrity rules apply to daytrades.csv exactly as to trades.csv.
@@ -119,11 +119,16 @@ HEDGER (part of the DAILY run, right after RISK; added 2026-11-20):
 
 DAYTRADE (part of the DAILY run, after SCREEN; added 2026-11-17):
 - Only if New York time is 09:30–13:00 on a market day; otherwise write "no day trades: outside the entry window" under ## DAY TRADES.
-- Count today's rows in daytrades.csv; stop at 2 trades or when the remaining budget ($500 − today's day-trade cost) can't buy a candidate.
+- Count today's rows in daytrades.csv; stop at 4 trades or when the remaining budget ($1,000 − today's day-trade cost) can't buy a candidate.
 - Run `python3 daytrade_screener.py [tickers]` on the core list + discover.py's top leads + any name with news today. It applies the day-trade filters and adds intraday stats from 5-minute bars (change vs prior close, price vs VWAP, opening-range high/low, relative volume so far). Never use its --force mode for picks.
-- Confirm a same-day, dated catalyst for each candidate by web search. Pick up to 2 (zero is fine).
+- Confirm a same-day, dated catalyst for each candidate by web search. Pick up to the day's remaining cap (zero is fine; leave room for the midday run only if it is earned, never as a quota).
 - Log to daytrades.csv: trade_id D-YYYY-MM-DD-NN, status=OPEN, entry_price = current ask, open_time_et, breakeven = breakeven_1545, target_exit_price = entry × 1.40, stop_price = entry × 0.75, planned_exit_date = today, data_source.
-- Journal "## DAY TRADES": each pick with the SCREEN fields, or why none; and the line "Exits are checked only at ~14:30 and ~15:45 ET, not continuously."
+- Journal "## DAY TRADES": each pick with the SCREEN fields, or why none; and the line "Exits are checked about every 30 minutes until ~15:40 ET, not continuously."
+
+DAYTRADE MIDDAY (cloud routine "Paper trader DAYTRADE MIDDAY", weekdays 17:15 UTC ≈ 12:23 ET in winter; added 2026-11-23 at Henry's request):
+- CLOUD SETUP, MARKET_STATUS, then `python3 scorecard.py` (kill switch on → no new trades). Only if New York time is before 13:00.
+- DAY-TRADE UPDATE (target/stop only) on open day trades, then the DAYTRADE workflow again with fresh 5-minute bars and news since the DAILY run, within the same daily cap (4 trades, $1,000) and the $2,000 total-at-risk cap.
+- Append "## DAY TRADES (MIDDAY)" to the journal (don't rewrite earlier sections), run mark_open_trades.py, commit "DAYTRADE MIDDAY YYYY-MM-DD", push, and refresh the board (daytrades, marks, history).
 
 DAY-TRADE UPDATE (EVENING run: target/stop only; DAYTRADE CLOSE run: everything else closes "eod"):
 - Fetch each OPEN day trade's current bid; close per the day trading rules. Record close_date, close_time_et, exit_price, exit_reason, pnl_usd, pnl_pct.
@@ -149,7 +154,7 @@ https://claude.ai/artifact/5H5FhsrbaASoLDcWoiazwx shows all trades, P&L and each
 If any of this fails, note it under NEEDS HENRY; it never blocks trading or the git push.
 
 ## Cloud intraday closer
-A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter, timed to avoid the DAILY, EVENING and DAYTRADE CLOSE runs). In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, time_stop for desk trades, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. Since 2026-11-23 (Henry's request) every in-hours run also runs mark_open_trades.py, commits "INTRADAY MARK ..." when nothing closed, and refreshes the board's marks and P&L history, so the board's prices are never more than about an hour old. It writes nothing else. It also closes hedge structures whose parent it closed, and any with a leg at ≤1 DTE, in hedges.csv. Writers of hedges.csv: DAILY (the hedger), EVENING, the intraday closer and DAYTRADE CLOSE. Writers of trades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE; of daytrades.csv: DAILY, EVENING, the intraday closer and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
+A claude.ai cloud routine ("Paper trader intraday closer", formerly "close alerts"; changed 2026-11-18 at Henry's request so the board updates as soon as something closes) runs weekdays at 14:45, 15:45, 16:45, 17:45 and 18:45 UTC (≈ 09:53–13:53 ET in winter), and an identical second routine ("Paper trader intraday closer :15", added 2026-11-23) at 15:15, 18:15 and 19:15 UTC (≈ 10:23, 13:23 and 14:23 ET), all timed to avoid the DAILY, DAYTRADE MIDDAY, EVENING and DAYTRADE CLOSE runs. Together with those runs, open trades are checked about every 30 minutes. In regular hours only, it fetches each OPEN trade's bid and applies the UPDATE exit rules (target, stop, time, time_stop for desk trades, expiry_risk; "expired" is left to DAILY) and the day-trade target/stop. Each close is recorded at the fetched bid in trades.csv or daytrades.csv, with an "## INTRADAY CLOSE (HH:MM ET)" journal section, then mark_open_trades.py, a commit "INTRADAY CLOSE ...", a push, the dashboard refresh and a "[Paper trader] CLOSED" email. Since 2026-11-23 (Henry's request) every in-hours run also runs mark_open_trades.py, commits "INTRADAY MARK ..." when nothing closed, and refreshes the board's marks and P&L history, so the board's prices are never more than about an hour old. It writes nothing else. It also closes hedge structures whose parent it closed, and any with a leg at ≤1 DTE, in hedges.csv. Writers of hedges.csv: DAILY (the hedger), EVENING, both intraday closers and DAYTRADE CLOSE. Writers of trades.csv: DAILY, EVENING, both intraday closers and DAYTRADE CLOSE; of daytrades.csv: DAILY, DAYTRADE MIDDAY, EVENING, both intraday closers and DAYTRADE CLOSE. Every writer pulls first, re-checks status before closing, and never force-pushes.
 
 <integrity rules — MUST follow>
 - NEVER edit or delete a logged entry_price, open_date or thesis. Losers stay in the record.

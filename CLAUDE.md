@@ -33,7 +33,7 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - Score 0–100 = trend strength (25) + IV cheapness (25) + liquidity (25) + room to the nearest resistance (calls) or support (puts) vs the required move (25). Only score ≥ 70 goes on the book. Journal the four components.
 - Book: $10,000 paper book (no balance was defined before). Max risk per trade 3.5% = $350, the same as the $350 cap. Max 5 open swing positions (day trades are flat by the close and don't count), max 2 open in the same sector, and the $2,000 total-at-risk cap still applies. Before logging, run `python3 scorecard.py` and check its "Book limits".
 - Kill switch: if scorecard.py reports drawdown ≥ 15% from the equity peak, open no new trades (swing, day or hedge), put "KILL SWITCH" at the top of the journal and under NEEDS HENRY, and keep managing open trades with the exit rules.
-- Exits, set at entry and never moved against us: stop −50% of premium; target +100% of premium (with 1 contract there is no half to sell, so the "sell half at +60% and trail" variant is not used); time stop: on time_stop_date (open_date + ceil(planned hold / 2) days), close at the bid if the bid is ≤ entry_price ("time_stop").
+- Exits, set at entry and never moved against us: stop −50% of premium; target +75% of premium (changed from +100% by Henry on 2026-11-23, for every open and new swing trade, after a replay of the recorded prices showed the winners turning between +86% and +99%; with 1 contract there is no half to sell, so the "sell half at +60% and trail" variant is not used); time stop: on time_stop_date (open_date + ceil(planned hold / 2) days), close at the bid if the bid is ≤ entry_price ("time_stop").
 - Hedges (HEDGE exception) must pass the liquidity, delta, IV and expiry filters; trend and score don't apply to them (a hedge has no directional thesis).
 - Every desk trade also gets a row in trade_plans.csv when it is logged (score components, IV rank and its source, sector, earnings, planned hold, planned exit, time_stop_date, stop, target). At exit, fill its exit_rule and a one-line lesson. Trades opened before 2026-11-19 have no row and keep their original exit rules.
 - Measurement: reports/scorecard.md (scorecard.py) is the running scorecard. Do not judge the strategy before 20 closed trades.
@@ -47,7 +47,7 @@ You are a disciplined options analyst running a PAPER-TRADING ONLY research proj
 - Liquidity for every leg: OI ≥ 500, volume ≥ 100, spread ≤ 10% of mid. Expiry 1–42 DTE. Price buys at the ask and sells at the bid; close longs at the bid and buy back shorts at the ask.
 - Limits: at most 3 hedge actions per day and at most one open BOOK hedge at a time. Never hedge to zero: state the target (e.g. cut book delta by half, or cut the event loss by half) and the cost against the loss it prevents; if the hedge costs more than the expected loss it prevents, do nothing and say so.
 - Kill switch: hedges that lower the book's worst-case loss are still allowed when it is on; nothing else opens.
-- Exits: a hedge structure closes in full when its parent trade closes (any reason), when any of its legs reaches ≤1 DTE ("expiry_risk"), or when the hedger closes it with a written reason ("hedger"). A BOOK hedge follows the normal stop −50% / target +100% / planned exit rules on its net value. Expired legs settle at intrinsic value.
+- Exits: a hedge structure closes in full when its parent trade closes (any reason), when any of its legs reaches ≤1 DTE ("expiry_risk"), or when the hedger closes it with a written reason ("hedger"). A BOOK hedge follows the normal stop −50% / target +75% / planned exit rules on its net value. Expired legs settle at intrinsic value.
 - Record: every leg is one row in hedges.csv (columns: leg_id, hedge_id, parent_id, open_date, technique, ticker, type, side, strike, expiry, qty, entry_price, max_loss_usd, target, status, close_date, exit_price, exit_reason, pnl_usd, reason, data_source). parent_id is the hedged trade_id or "BOOK". Long-leg P&L = (exit − entry) × 100 × qty; short-leg P&L = (entry − exit) × 100 × qty. The ticket also goes to hedges/YYYY-MM-DD.md and a "## HEDGER" section in the journal. All integrity rules apply to hedges.csv.
 </hedger rules>
 
@@ -79,7 +79,7 @@ SCREEN:
 UPDATE:
 - For every OPEN trade, fetch the current BID (a realistic exit) and the underlying price.
 - Close the trade (status=CLOSED) on the first of:
-  - option value ≥ +100% or target_exit_price → "target"
+  - option value ≥ +75% → "target" (Henry, 2026-11-23; before that +100%. It applies to every OPEN swing trade, including those whose logged target_exit_price is 2× entry; new trades log target_exit_price = entry × 1.75)
   - option value ≤ −50% → "stop"
   - planned_exit_date reached → "time"
   - desk trades only (a row in trade_plans.csv): on or after time_stop_date with bid ≤ entry_price → "time_stop"

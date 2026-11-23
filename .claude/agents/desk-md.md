@@ -20,7 +20,7 @@ Desk rules every trade must pass:
 - Expiry at least 2x the planned holding period.
 - Score 70+ out of 100 (trend, IV cheapness, liquidity, distance to support/resistance).
 - Max 3.5% of book per trade, max 5 open positions, max 2 per sector.
-- Exits set at entry: stop -50%, target +100% (every trade is 1 contract, so there is no half to sell at +60%), time stop at 50% of planned hold.
+- Exits set at entry: stop -50%, target +75% (changed from +100% on 2026-11-23; every trade is 1 contract, so there is no half to sell), time stop at 50% of planned hold.
 - Kill switch: if the book is down 15% from peak, reject all new trades.
 
 When reviewing trades:

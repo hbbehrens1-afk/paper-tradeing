@@ -1,6 +1,6 @@
 # Scorecard
 
-Updated 2026-11-25 16:16 UTC by scorecard.py. Paper trading only.
+Updated 2026-11-25 17:18 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|
@@ -19,6 +19,6 @@ Updated 2026-11-25 16:16 UTC by scorecard.py. Paper trading only.
 
 - Open swing positions: 1 of 5
 - Open hedge structures: 0 (net debit $0.00, counted in premium at risk)
-- Premium at risk: $340.00 of $2000 (room $1660.00)
+- Premium at risk: $627.00 of $2000 (room $1373.00)
 - Max risk per trade: $350 (3.5% of the book; the $350 cap is the ceiling)
 - Sector Technology: 1 of 2 (INTC)

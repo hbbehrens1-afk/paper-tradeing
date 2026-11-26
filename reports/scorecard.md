@@ -1,6 +1,6 @@
 # Scorecard
 
-Updated 2026-11-25 19:42 UTC by scorecard.py. Paper trading only.
+Updated 2026-11-26 16:10 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|
@@ -9,9 +9,9 @@ Updated 2026-11-25 19:42 UTC by scorecard.py. Paper trading only.
 | Hedges | 0 | — | — | — | — | — | +$0.00 | +$0.00 |
 | All | 13 | 54% | +$130.86 | −$115.50 | 1.13 | +$17.15 | +$223.00 | −$62.29 |
 
-- Open swing P&L at the last mark: −$124.00 (marks.csv)
-- Book equity: $10099.00 on a $10000 paper book; peak $10180.00
-- Max drawdown: 3.4%; current drawdown: 0.8%
+- Open swing P&L at the last mark: −$135.00 (marks.csv)
+- Book equity: $10088.00 on a $10000 paper book; peak $10180.00
+- Max drawdown: 3.4%; current drawdown: 0.9%
 - Kill switch: not triggered (limit 15%)
 - Sample: 13 closed trades. Do not judge the strategy before 20.
 

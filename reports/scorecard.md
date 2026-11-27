@@ -1,13 +1,13 @@
 # Scorecard
 
-Updated 2026-11-27 17:16 UTC by scorecard.py. Paper trading only.
+Updated 2026-11-27 19:43 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|
-| Swing | 8 | 38% | +$124.67 | −$163.00 | 0.76 | −$55.12 | −$441.00 | −$57.73 |
+| Swing | 8 | 38% | +$124.67 | −$163.00 | 0.76 | −$55.12 | −$441.00 | −$56.78 |
 | Day | 6 | 67% | +$135.50 | −$46.00 | 2.95 | +$75.00 | +$450.00 | +$0.00 |
 | Hedges | 0 | — | — | — | — | — | +$0.00 | +$0.00 |
-| All | 14 | 50% | +$130.86 | −$129.57 | 1.01 | +$0.64 | +$9.00 | −$57.73 |
+| All | 14 | 50% | +$130.86 | −$129.57 | 1.01 | +$0.64 | +$9.00 | −$56.78 |
 
 - Open swing P&L at the last mark: +$0.00 (marks.csv)
 - Book equity: $10009.00 on a $10000 paper book; peak $10180.00

@@ -241,7 +241,7 @@
 
   <section class="ptb-section" id="open-trades">
     <h2 class="ptb-h2">Open trades</h2>
-    <p class="ptb-note">The bar runs from the −50% stop to the +75% target; the dot is where the option sits now.</p>
+    <p class="ptb-note">The bar runs from the stop to the target (swing −50% to +75%, day trades −25% to +40%); the dot is where the option sits at the last price check, about every 30 minutes.</p>
     <div class="ptb-cards" data-draw="open-cards" data-source="open_view"></div>
   </section>
 
@@ -433,18 +433,39 @@
   });
 
   dash.calc('open_view', {
-    inputs: ['trades', 'marks'],
+    inputs: ['trades', 'marks', 'daytrades'],
     title: 'Open trades at the latest bid',
-    description: 'Each open trade joined with its latest bid, P&L at that bid and days left to its planned exit.',
-    fn: (trades, marks) => {
+    description: 'Each open swing and day trade joined with its latest bid, P&L at that bid and days left to its planned exit. Day trades: stop -25%, target +40%, closed by about 15:40 ET.',
+    fn: (trades, marks, daytrades) => {
       const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
       const markBy = new Map(marks.map((m) => [m.trade_id, m]));
       const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
-      return trades.filter((t) => t.status === 'OPEN').map((t) => {
+      const day = daytrades.filter((t) => t.status === 'OPEN').map((t) => {
+        const m = markBy.get(t.trade_id) || {};
+        return {
+          trade_id: t.trade_id, kind: 'day', lo: -25, hi: 40,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+          type: t.type,
+          cost_usd: n(t.cost_usd),
+          entry_price: n(t.entry_price),
+          bid: n(m.bid),
+          pnl_usd: n(m.unrealized_pnl_usd),
+          pnl_pct: n(m.unrealized_pnl_pct),
+          breakeven: n(t.breakeven),
+          est_prob_profit: n(t.est_prob_profit) === null ? null : Math.round(n(t.est_prob_profit) * 1000) / 10,
+          planned_exit_date: t.planned_exit_date,
+          days_to_exit: 0,
+          exit_text: 'Today ~15:40 ET',
+          catalyst: t.catalyst,
+          thesis: t.thesis,
+          price_note: m.status_note || 'no mark yet',
+        };
+      });
+      return day.concat(trades.filter((t) => t.status === 'OPEN').map((t) => {
         const m = markBy.get(t.trade_id) || {};
         const exit = new Date(t.planned_exit_date + 'T00:00:00Z');
         return {
-          trade_id: t.trade_id,
+          trade_id: t.trade_id, kind: 'swing', lo: -50, hi: 75,
           label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
           type: t.type,
           cost_usd: n(t.cost_usd),
@@ -460,7 +481,7 @@
           thesis: t.thesis,
           price_note: m.status_note || 'no mark yet',
         };
-      });
+      }));
     },
   });
 
@@ -488,7 +509,11 @@
     fn: (trades, marks, daytrades) => {
       const markBy = new Map(marks.map((m) => [m.trade_id, m]));
       const days = daytrades.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd))).map((t) => ({
-        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', pnl_usd: Number(t.pnl_usd),
+        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', book: 'day', pnl_usd: Number(t.pnl_usd),
+      })).concat(daytrades.filter((t) => t.status === 'OPEN').map((t) => {
+        const raw = markBy.get(t.trade_id)?.unrealized_pnl_usd;
+        return { trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'open', book: 'day',
+          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw) };
       }));
       return days.concat(trades.map((t) => {
         const closed = t.status === 'CLOSED';
@@ -545,7 +570,7 @@
         unrealized: sum(sOpen, (t) => markBy.get(t.trade_id)?.unrealized_pnl_usd) + sum(hOpen, (h) => markBy.get(h.leg_id)?.unrealized_pnl_usd),
         closed: sClosed, open: sOpen.length, risk: sum(sOpen, (t) => t.cost_usd) + [...net.values()].reduce((a, v) => a + Math.max(v, 0), 0),
       };
-      const day = { realized: sum(dClosed, (t) => t.pnl_usd), unrealized: 0, closed: dClosed, open: dOpen.length, risk: sum(dOpen, (t) => t.cost_usd) };
+      const day = { realized: sum(dClosed, (t) => t.pnl_usd), unrealized: sum(dOpen, (t) => markBy.get(t.trade_id)?.unrealized_pnl_usd), closed: dClosed, open: dOpen.length, risk: sum(dOpen, (t) => t.cost_usd) };
       const row = (scope, b) => {
         const wins = b.closed.filter((t) => (ptbN(t.pnl_usd) ?? 0) > 0).length;
         return { scope, total_pnl: Math.round((b.realized + b.unrealized) * 100) / 100, realized_pnl: Math.round(b.realized * 100) / 100,
@@ -553,7 +578,7 @@
           win_rate: b.closed.length ? Math.round(wins / b.closed.length * 1000) / 10 : null, open_count: b.open, capital_at_risk: b.risk };
       };
       return [
-        row('all', { realized: swing.realized + day.realized, unrealized: swing.unrealized, closed: swing.closed.concat(day.closed), open: swing.open + day.open, risk: swing.risk + day.risk }),
+        row('all', { realized: swing.realized + day.realized, unrealized: swing.unrealized + day.unrealized, closed: swing.closed.concat(day.closed), open: swing.open + day.open, risk: swing.risk + day.risk }),
         row('day', day), row('swing', swing),
       ];
     },
@@ -683,14 +708,14 @@
       card.id = 'trade-' + t.trade_id;
       const top = mk('div', 'ptb-card-top');
       top.append(mk('span', 'ptb-contract', t.label, 'label', t.trade_id));
-      const side = mk('span', 'ptb-side', t.type === 'call' ? 'Call · up' : 'Put · down');
+      const side = mk('span', 'ptb-side', (t.type === 'call' ? 'Call · up' : 'Put · down') + (t.kind === 'day' ? ' · day trade' : ''));
       side.style.color = t.type === 'call' ? 'var(--color-ok)' : 'var(--color-bad)';
       top.append(side);
       card.append(top);
 
       const pnl = mk('div', 'ptb-pnl');
       if (t.pnl_usd === null) {
-        pnl.textContent = 'Price unavailable';
+        pnl.textContent = t.price_note === 'no mark yet' ? 'Waiting for the next price check' : 'Price unavailable';
         pnl.style.fontSize = 'var(--cds-font-size-body)';
       } else {
         const a = mk('span', '', ptb.money(t.pnl_usd), 'pnl_usd', t.trade_id);
@@ -704,7 +729,7 @@
       const range = mk('div', 'ptb-range');
       const bar = mk('div', 'ptb-range-bar');
       bar.setAttribute('role', 'img');
-      const lo = -50, hi = 75;
+      const lo = t.lo, hi = t.hi;
       const pos = (v) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))}%`;
       const zero = mk('div', 'ptb-range-zero');
       zero.style.left = pos(0);
@@ -714,10 +739,10 @@
         dot.style.left = pos(t.pnl_pct);
         dot.style.background = t.pnl_pct >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
         bar.append(dot);
-        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −50% stop to the +75% target`);
+        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −${-lo}% stop to the +${hi}% target`);
       }
       const ends = mk('div', 'ptb-range-ends');
-      ends.append(mk('span', '', 'Stop −50%'), mk('span', '', 'Entry'), mk('span', '', 'Target +75%'));
+      ends.append(mk('span', '', `Stop −${-lo}%`), mk('span', '', 'Entry'), mk('span', '', `Target +${hi}%`));
       range.append(bar, ends);
       card.append(range);
 
@@ -729,7 +754,7 @@
         pair('Cost', ptb.plain(t.cost_usd), 'cost_usd'),
         pair('Breakeven', d3.format('$,.2f')(t.breakeven), 'breakeven'),
         pair('Est. win odds', t.est_prob_profit === null ? '—' : `${t.est_prob_profit}%`, 'est_prob_profit'),
-        pair('Exit by', `${t.planned_exit_date.slice(5)} (${t.days_to_exit}d)`, 'planned_exit_date'),
+        pair('Exit by', t.exit_text || `${t.planned_exit_date.slice(5)} (${t.days_to_exit}d)`, 'planned_exit_date'),
       );
       card.append(kv);
       card.append(mk('p', 'ptb-catalyst', 'Catalyst: ' + (t.catalyst || '—')));
@@ -745,7 +770,7 @@
     box.replaceChildren();
     if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
     const sc = window.ptbScope || 'all';
-    const rows = s.data.filter((r) => sc === 'all' || (sc === 'day' ? r.state === 'day' : r.state !== 'day')).sort((a, b) => b.pnl_usd - a.pnl_usd);
+    const rows = s.data.filter((r) => sc === 'all' || (sc === 'day' ? r.book === 'day' : r.book !== 'day')).sort((a, b) => b.pnl_usd - a.pnl_usd);
     if (!rows.length) { box.textContent = sc === 'day' ? 'No closed day trades yet.' : 'No priced trades yet.'; return; }
     const W = Math.max(280, box.clientWidth || 600);
     const rowH = 30;
@@ -855,11 +880,12 @@
 
 <script>
   dash.calc('daytrade_view', {
-    inputs: ['daytrades'],
+    inputs: ['daytrades', 'marks'],
     title: 'Day trades',
-    description: 'Every same-day paper trade from daytrades.csv, newest first.',
-    fn: (rows) => rows.map((t) => {
+    description: 'Every same-day paper trade from daytrades.csv, newest first; open ones at the latest bid.',
+    fn: (rows, marks) => rows.map((t) => {
       const closed = t.status === 'CLOSED';
+      const m = closed ? null : marks.find((x) => x.trade_id === t.trade_id);
       const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
       return {
         trade_id: t.trade_id,
@@ -869,8 +895,8 @@
         state: closed ? (t.exit_reason || 'closed') : 'OPEN',
         entry_price: n(t.entry_price),
         exit_price: closed ? n(t.exit_price) : null,
-        pnl_usd: closed ? n(t.pnl_usd) : null,
-        pnl_pct: closed ? n(t.pnl_pct) : null,
+        pnl_usd: closed ? n(t.pnl_usd) : n(m?.unrealized_pnl_usd),
+        pnl_pct: closed ? n(t.pnl_pct) : n(m?.unrealized_pnl_pct),
       };
     }).sort((a, b) => String(b.trade_id).localeCompare(String(a.trade_id))),
   });

@@ -5,7 +5,10 @@ Usage: python3 mark_open_trades.py [--force]
 Outside regular US market hours it does nothing (after-hours option quotes are
 not tradable) unless --force is given.
 Writes marks.csv: trade_id, as_of, bid, ask, underlying, unrealized_pnl_usd,
-unrealized_pnl_pct, status_note. Open hedge legs from hedges.csv get a row too,
+unrealized_pnl_pct, status_note. Open day trades from daytrades.csv get a row
+too (status_note "day trade"), so the board can show them at the bid; they are
+left out of pnl_history.csv, which tracks the swing book and hedges (closed day
+trades are added on the board and by scorecard.py). Open hedge legs from hedges.csv get a row too,
 keyed by leg_id: a long leg is marked at the bid, a short leg at the ask (what
 buying it back costs), so its P&L is (entry - ask) x 100 x qty. Read-only with respect to trades.csv: it never
 edits a logged trade. Also appends a P&L snapshot to pnl_history.csv
@@ -23,6 +26,7 @@ import yfinance as yf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRADES = os.path.join(HERE, "trades.csv")
+DAYTRADES = os.path.join(HERE, "daytrades.csv")
 HEDGES = os.path.join(HERE, "hedges.csv")
 OUT = os.path.join(HERE, "marks.csv")
 HISTORY = os.path.join(HERE, "pnl_history.csv")
@@ -48,6 +52,9 @@ def main():
         return 0
     with open(TRADES) as f:
         open_trades = [r for r in csv.DictReader(f) if r["status"] == "OPEN"]
+    if os.path.exists(DAYTRADES):
+        with open(DAYTRADES) as f:
+            open_trades += [dict(r, _day=True) for r in csv.DictReader(f) if r["status"] == "OPEN"]
     legs = []
     if os.path.exists(HEDGES):
         with open(HEDGES) as f:
@@ -74,9 +81,9 @@ def main():
             row.update(bid=bid, ask=ask, underlying=round(under, 2) if under != "" else "",
                        unrealized_pnl_usd=round((bid - entry) * 100 * n, 2),
                        unrealized_pnl_pct=round((bid / entry - 1) * 100, 2),
-                       status_note="ok")
+                       status_note="day trade" if t.get("_day") else "ok")
         except Exception as e:
-            row["status_note"] = "price unavailable: %s" % str(e)[:120]
+            row["status_note"] = "%sprice unavailable: %s" % ("day trade " if t.get("_day") else "", str(e)[:110])
         rows.append(row)
     for h in legs:
         row = {c: "" for c in COLS}
@@ -108,7 +115,7 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print("wrote %d marks -> %s" % (len(rows), OUT))
-    append_history(now, rows)
+    append_history(now, [r for r in rows if not r["status_note"].startswith("day trade")])
     for r in rows:
         print(r["trade_id"], r["bid"], r["unrealized_pnl_usd"], r["status_note"])
 

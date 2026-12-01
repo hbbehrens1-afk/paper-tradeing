@@ -188,14 +188,14 @@
 </style>
 
 <nav class="dsk-nav" aria-label="Views">
-  <button type="button" class="dsk-tab is-on" data-view="board" aria-pressed="true">Paper Trader Board</button>
+  <button type="button" class="dsk-tab is-on" data-view="board" aria-pressed="true">TinTinTrades</button>
   <button type="button" class="dsk-tab" data-view="office" aria-pressed="false">Trading office</button>
 </nav>
 <section id="board" class="dsk-view">
 <div class="ptb">
   <header class="ptb-head" id="overview">
     <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Day trades only since Dec 1 · long calls and puts · 1 contract · ≤ $350</span></div>
-    <h1 class="ptb-title">Paper Trader Board</h1>
+    <h1 class="ptb-title">TinTinTrades</h1>
     <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="scopes" data-field="total_pnl">—</b>: <b data-draw="lede-realized" data-source="scopes" data-field="realized_pnl">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="scopes" data-field="unrealized_pnl">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
     <div class="ptb-scope" id="pnl-scope" role="group" aria-label="Which trades the P&amp;L numbers and charts include">
       <button type="button" class="is-on" data-scope="all" aria-pressed="true">All trades</button>
@@ -568,10 +568,10 @@
   });
 
   dash.calc('scope_series', {
-    inputs: ['history', 'daytrades'],
+    inputs: ['history', 'daytrades', 'marks'],
     title: 'P&L over time by book',
-    description: 'Swing: pnl_history.csv snapshots where every open trade was priced. Day: cumulative realized day-trade P&L at each close. All: the two added at every point.',
-    fn: (history, daytrades) => {
+    description: 'Swing: pnl_history.csv snapshots where every open trade was priced. Day: cumulative realized day-trade P&L at each close, plus a point at the latest price check (realized plus open day trades at the bid) so the line runs to today. All: the two added at every point.',
+    fn: (history, daytrades, marks) => {
       const swing = history.filter((r) => ptbN(r.priced_open) >= ptbN(r.open_count) && ptbN(r.total_pnl) !== null)
         .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) })).filter((p) => !isNaN(p.t)).sort((a, b) => a.t - b.t);
       const closes = daytrades.filter((t) => t.status === 'CLOSED' && ptbN(t.pnl_usd) !== null)
@@ -580,6 +580,17 @@
       const first = daytrades.map((t) => ptbNY(t.open_date, t.open_time_et)).filter((d) => !isNaN(d)).sort((a, b) => a - b)[0];
       if (first && closes.length) day.push({ t: first, v: 0 });
       closes.forEach((c) => { cum += c.p; day.push({ t: c.t, v: Math.round(cum * 100) / 100 }); });
+      // "now" point: latest price check, with open day trades at the bid
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const dOpen = daytrades.filter((t) => t.status === 'OPEN');
+      const lastSwing = swing.length ? swing[swing.length - 1].t : null;
+      const markT = marks.map((m) => new Date(m.as_of)).filter((d) => !isNaN(d)).sort((a, b) => b - a)[0] || null;
+      const nowT = [markT, lastSwing].filter(Boolean).sort((a, b) => b - a)[0];
+      if (nowT && (day.length || dOpen.length) && (!day.length || nowT > day[day.length - 1].t)) {
+        const openPnl = dOpen.reduce((a, t) => a + (ptbN(markBy.get(t.trade_id)?.unrealized_pnl_usd) ?? 0), 0);
+        if (!day.length && first) day.push({ t: first, v: 0 });
+        day.push({ t: nowT, v: Math.round((cum + openPnl) * 100) / 100 });
+      }
       const at = (arr, t) => { let v = 0; for (const p of arr) { if (p.t <= t) v = p.v; else break; } return v; };
       const times = [...new Set(swing.concat(day).map((p) => +p.t))].sort((a, b) => a - b).map((x) => new Date(x));
       const all = times.map((t) => ({ t, v: Math.round((at(swing, t) + at(day, t)) * 100) / 100 }));

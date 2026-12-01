@@ -188,7 +188,7 @@
 <section id="board" class="dsk-view">
 <div class="ptb">
   <header class="ptb-head" id="overview">
-    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Long calls and puts · 1 contract · ≤ $350 · hedges may use defined-risk spreads</span></div>
+    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Day trades only since Dec 1 · long calls and puts · 1 contract · ≤ $350</span></div>
     <h1 class="ptb-title">Paper Trader Board</h1>
     <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="summary" data-field="total_pnl" data-row="0">—</b>: <b data-draw="lede-realized" data-source="summary" data-field="realized_pnl" data-row="0">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="summary" data-field="unrealized_pnl" data-row="0">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
   </header>
@@ -277,7 +277,7 @@
 
   <section class="ptb-section" id="day-trades">
     <h2 class="ptb-h2">Day trades</h2>
-    <p class="ptb-note">Opened and closed the same day: at most 4 a day, $1,000 combined, picked at about 11:08 and 12:23 New York time. Exits are checked about every 30 minutes until about 15:40, not continuously. Kept separate from the totals above.</p>
+    <p class="ptb-note">The desk trades day trades only since Dec 1. Opened and closed the same day: at most 9 a day, $2,000 combined, picked at about 11:08 and 12:23 New York time. Exits are checked about every 30 minutes until about 15:40, not continuously. Kept separate from the totals above.</p>
     <p class="ptb-note" data-draw="dt-summary" data-source="daytrade_summary"></p>
     <div class="ptb-empty" id="dt-empty" hidden>No day trades yet. The weekday run opens one only when it finds a catalyst dated that day.</div>
     <div class="ptb-table-wrap">
@@ -341,7 +341,7 @@
       </div>
       <div class="ofc-wb" id="desk-rules">
         <b>Desk rules</b>
-        <ul><li>Delta 0.35–0.60 · IV rank ≤ 70%</li><li>Score 70+ or no trade</li><li>Stop −50% · Target +75%</li><li>5 seats · 2 per sector</li><li>Kill switch at −15%</li></ul>
+        <ul><li>Day trades only</li><li>9 a day · $2,000 · ≤ $350 each</li><li>Same-day catalyst or no trade</li><li>Target +40% · Stop −25%</li><li>Flat by 15:45 · kill switch −15%</li></ul>
       </div>
       <div class="ofc-clock" data-draw="ofc-clock" aria-label="New York time"></div>
       <div class="ofc-glass-sign" aria-hidden="true">Managing Director</div>
@@ -888,7 +888,7 @@
 
 <script>
   /* Fixed desk limits (CLAUDE.md desk rules), one constant each. */
-  window.MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20, seats: 6, target: 0.75 };
+  window.MD = { maxOpen: 5, maxRisk: 2000, book: 10000, kill: 0.15, judgeAt: 20, seats: 6, target: 0.75, dayMax: 9, dayBudget: 2000 };
   const mdNum = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
   const mdTime = (s) => { const t = String(s); return new Date(/^\d{4}-\d{2}-\d{2}$/.test(t) ? t + 'T21:00:00Z' : t); };
   const MD_RANK = { bad: 0, warn: 1, ok: 2 };
@@ -906,9 +906,11 @@
       const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`;
       const out = [];
       const n = open.length;
-      out.push({ key: 'book', tag: 'Book', level: n >= MD.maxOpen ? 'warn' : 'ok',
-        text: n >= MD.maxOpen ? `${n} of ${MD.maxOpen} seats filled. No new swing trade until one closes.`
-          : `${n} of ${MD.maxOpen} positions open. Room for ${MD.maxOpen - n} more, if the screen earns it.` });
+      const todayNY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const dToday = daytrades.filter((t) => String(t.open_date).slice(0, 10) === todayNY);
+      const dCost = dToday.reduce((a, t) => a + (mdNum(t.cost_usd) || 0), 0);
+      out.push({ key: 'book', tag: 'Day desk', level: dToday.length >= MD.dayMax || dCost >= MD.dayBudget ? 'warn' : 'ok',
+        text: `Day trades only. ${dToday.length} of ${MD.dayMax} used today, ${usd(dCost)} of ${usd(MD.dayBudget)}.` + (n ? ` ${n} swing trade${n === 1 ? '' : 's'} still open, closing on its rules.` : ' No swing trades open.') });
       const hOpen = hedges.filter((h) => h.status === 'OPEN');
       const hNet = new Map(); hOpen.forEach((h) => hNet.set(h.hedge_id, (hNet.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (mdNum(h.entry_price) || 0) * 100 * (mdNum(h.qty) || 1)));
       const hRisk = [...hNet.values()].reduce((a, v) => a + Math.max(v, 0), 0);

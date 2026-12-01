@@ -14,6 +14,12 @@
   .ptb-hist svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
   .ptb { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
   .ptb-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ptb-scope { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--color-border-line); border-radius: 999px; align-self: flex-start; background: var(--color-panel); }
+  .ptb-scope button { appearance: none; cursor: pointer; font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium);
+    color: var(--color-fg-muted); background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; }
+  .ptb-scope button:hover { color: var(--color-fg); }
+  .ptb-scope button:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+  .ptb-scope button.is-on { background: var(--color-fg); color: #000; }
   .ptb-eyebrow { font-size: var(--cds-font-size-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
   .ptb-chip { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 8px; letter-spacing: .04em; }
   .ptb-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
@@ -190,41 +196,46 @@
   <header class="ptb-head" id="overview">
     <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Day trades only since Dec 1 · long calls and puts · 1 contract · ≤ $350</span></div>
     <h1 class="ptb-title">Paper Trader Board</h1>
-    <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="summary" data-field="total_pnl" data-row="0">—</b>: <b data-draw="lede-realized" data-source="summary" data-field="realized_pnl" data-row="0">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="summary" data-field="unrealized_pnl" data-row="0">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
+    <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="scopes" data-field="total_pnl">—</b>: <b data-draw="lede-realized" data-source="scopes" data-field="realized_pnl">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="scopes" data-field="unrealized_pnl">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
+    <div class="ptb-scope" id="pnl-scope" role="group" aria-label="Which trades the P&amp;L numbers and charts include">
+      <button type="button" class="is-on" data-scope="all" aria-pressed="true">All trades</button>
+      <button type="button" data-scope="day" aria-pressed="false">Day trades</button>
+      <button type="button" data-scope="swing" aria-pressed="false">Swing trades</button>
+    </div>
   </header>
 
   <section class="ptb-tiles" id="kpis" aria-label="Key numbers">
     <div class="ptb-tile is-hero" id="tile-total">
       <span class="ptb-label">Total P&amp;L</span>
-      <span class="ptb-big" data-draw="total" data-source="summary" data-field="total_pnl" data-row="0">—</span>
+      <span class="ptb-big" data-draw="total" data-source="scopes" data-field="total_pnl">—</span>
       <span class="ptb-sub">Realized plus open positions at the bid</span>
     </div>
     <div class="ptb-tile" id="tile-realized">
       <span class="ptb-label">Realized</span>
-      <span class="ptb-big" data-draw="realized" data-source="summary" data-field="realized_pnl" data-row="0">—</span>
-      <span class="ptb-sub"><span data-draw="closed-count" data-source="summary" data-field="closed_count" data-row="0">—</span> closed trades</span>
+      <span class="ptb-big" data-draw="realized" data-source="scopes" data-field="realized_pnl">—</span>
+      <span class="ptb-sub"><span data-draw="closed-count" data-source="scopes" data-field="closed_count">—</span> closed trades</span>
     </div>
     <div class="ptb-tile" id="tile-winrate">
       <span class="ptb-label">Win rate</span>
-      <span class="ptb-big" data-draw="winrate" data-source="summary" data-field="win_rate" data-row="0">—</span>
+      <span class="ptb-big" data-draw="winrate" data-source="scopes" data-field="win_rate">—</span>
       <span class="ptb-sub">Target 35–50%, winners 2–3× losers</span>
     </div>
     <div class="ptb-tile" id="tile-open">
       <span class="ptb-label">Open positions</span>
-      <span class="ptb-big" data-draw="open-count" data-source="summary" data-field="open_count" data-row="0">—</span>
-      <span class="ptb-sub"><span data-draw="at-risk" data-source="summary" data-field="capital_at_risk" data-row="0">—</span> at risk</span>
+      <span class="ptb-big" data-draw="open-count" data-source="scopes" data-field="open_count">—</span>
+      <span class="ptb-sub"><span data-draw="at-risk" data-source="scopes" data-field="capital_at_risk">—</span> at risk</span>
     </div>
   </section>
 
   <section class="ptb-section" id="pnl-over-time">
     <h2 class="ptb-h2">P&amp;L over time</h2>
-    <p class="ptb-note">Total P&amp;L (realized plus open trades at the bid) at each price snapshot taken while the market was open. Green above zero, red below.</p>
-    <div class="ptb-hist" data-draw="pnl-history" data-source="history"></div>
+    <p class="ptb-note">Swing P&amp;L is taken at each price snapshot while the market was open (realized plus open trades at the bid); day-trade P&amp;L steps up or down at each day-trade close. "All trades" adds the two. Green above zero, red below.</p>
+    <div class="ptb-hist" data-draw="pnl-history" data-source="scope_series"></div>
   </section>
 
   <section class="ptb-section" id="pnl-by-trade">
     <h2 class="ptb-h2">P&amp;L by trade</h2>
-    <p class="ptb-note">Open trades at today's bid, closed trades at their recorded exit.</p>
+    <p class="ptb-note">Open swing trades at today's bid, closed trades at their recorded exit. Day trades are marked "(day)".</p>
     <div class="ptb-chart" data-draw="pnl-chart" data-source="pnl_by_trade"></div>
   </section>
 
@@ -334,9 +345,9 @@
       </div>
       <div class="ofc-tv" id="office-tv">
         <div class="ofc-tv-top"><span>The desk</span><span class="ofc-pill" data-draw="tv-pill" data-source="md_checks">—</span></div>
-        <div class="ofc-tv-cell"><span>Total P&amp;L</span><b data-draw="tv-total" data-source="summary" data-field="total_pnl" data-row="0">—</b></div>
-        <div class="ofc-tv-cell"><span>Open trades</span><b data-draw="tv-open" data-source="summary" data-field="open_count" data-row="0">—</b></div>
-        <div class="ofc-tv-cell"><span>Realized</span><b data-draw="tv-real" data-source="summary" data-field="realized_pnl" data-row="0">—</b></div>
+        <div class="ofc-tv-cell"><span>Total P&amp;L</span><b data-draw="tv-total" data-source="scopes" data-field="total_pnl">—</b></div>
+        <div class="ofc-tv-cell"><span>Open trades</span><b data-draw="tv-open" data-source="scopes" data-field="open_count">—</b></div>
+        <div class="ofc-tv-cell"><span>Realized</span><b data-draw="tv-real" data-source="scopes" data-field="realized_pnl">—</b></div>
         <div class="ofc-tv-cell"><span>Drawdown</span><b data-draw="tv-dd" data-source="md_checks">—</b></div>
       </div>
       <div class="ofc-wb" id="desk-rules">
@@ -471,12 +482,15 @@
   });
 
   dash.calc('pnl_by_trade', {
-    inputs: ['trades', 'marks'],
+    inputs: ['trades', 'marks', 'daytrades'],
     title: 'P&L by trade',
-    description: 'Realized P&L for closed trades, unrealized P&L at the latest bid for open ones.',
-    fn: (trades, marks) => {
+    description: 'Realized P&L for closed swing and day trades, unrealized P&L at the latest bid for open swing trades.',
+    fn: (trades, marks, daytrades) => {
       const markBy = new Map(marks.map((m) => [m.trade_id, m]));
-      return trades.map((t) => {
+      const days = daytrades.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd))).map((t) => ({
+        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', pnl_usd: Number(t.pnl_usd),
+      }));
+      return days.concat(trades.map((t) => {
         const closed = t.status === 'CLOSED';
         const raw = closed ? t.pnl_usd : markBy.get(t.trade_id)?.unrealized_pnl_usd;
         return {
@@ -485,7 +499,7 @@
           state: closed ? 'closed' : 'open',
           pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw),
         };
-      }).filter((r) => r.pnl_usd !== null && !isNaN(r.pnl_usd));
+      }).filter((r) => r.pnl_usd !== null && !isNaN(r.pnl_usd)));
     },
   });
 
@@ -498,8 +512,97 @@
 </script>
 
 <script>
+  /* All / Day / Swing switch: which trades the P&L tiles and charts include. */
+  window.ptbScope = 'all';
+  try { const v = localStorage.getItem('ptb-scope'); if (['all', 'day', 'swing'].includes(v)) window.ptbScope = v; } catch (e) {}
+  const ptbN = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  // A date-only close_date is a New York date; close_time_et (HH:MM) gives the time.
+  const ptbNY = (date, hm) => {
+    const d = String(date || '');
+    if (d.length > 10) return new Date(d);
+    const t = /^\d{1,2}:\d{2}$/.test(String(hm || '')) ? String(hm).padStart(5, '0') : '16:00';
+    for (const off of ['-05:00', '-04:00']) {
+      const x = new Date(`${d.slice(0, 10)}T${t}:00${off}`);
+      const h = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+      if (h.replace(/^24/, '00') === t) return x;
+    }
+    return new Date(`${d.slice(0, 10)}T${t}:00-05:00`);
+  };
+
+  dash.calc('scopes', {
+    inputs: ['trades', 'marks', 'hedges', 'daytrades'],
+    title: 'P&L by book',
+    description: 'Total, realized and open P&L, win rate and open positions for all trades, for day trades only, and for swing trades (with their hedges). Open day trades are not marked, so day-trade P&L is realized only.',
+    fn: (trades, marks, hedges, daytrades) => {
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const sClosed = trades.filter((t) => t.status === 'CLOSED'), sOpen = trades.filter((t) => t.status === 'OPEN');
+      const hClosed = hedges.filter((h) => h.status === 'CLOSED'), hOpen = hedges.filter((h) => h.status === 'OPEN');
+      const dClosed = daytrades.filter((t) => t.status === 'CLOSED'), dOpen = daytrades.filter((t) => t.status === 'OPEN');
+      const sum = (rows, f) => rows.reduce((a, r) => a + (ptbN(f(r)) ?? 0), 0);
+      const net = new Map(); hOpen.forEach((h) => net.set(h.hedge_id, (net.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (ptbN(h.entry_price) ?? 0) * 100 * (ptbN(h.qty) ?? 1)));
+      const swing = {
+        realized: sum(sClosed, (t) => t.pnl_usd) + sum(hClosed, (h) => h.pnl_usd),
+        unrealized: sum(sOpen, (t) => markBy.get(t.trade_id)?.unrealized_pnl_usd) + sum(hOpen, (h) => markBy.get(h.leg_id)?.unrealized_pnl_usd),
+        closed: sClosed, open: sOpen.length, risk: sum(sOpen, (t) => t.cost_usd) + [...net.values()].reduce((a, v) => a + Math.max(v, 0), 0),
+      };
+      const day = { realized: sum(dClosed, (t) => t.pnl_usd), unrealized: 0, closed: dClosed, open: dOpen.length, risk: sum(dOpen, (t) => t.cost_usd) };
+      const row = (scope, b) => {
+        const wins = b.closed.filter((t) => (ptbN(t.pnl_usd) ?? 0) > 0).length;
+        return { scope, total_pnl: Math.round((b.realized + b.unrealized) * 100) / 100, realized_pnl: Math.round(b.realized * 100) / 100,
+          unrealized_pnl: Math.round(b.unrealized * 100) / 100, closed_count: b.closed.length, wins,
+          win_rate: b.closed.length ? Math.round(wins / b.closed.length * 1000) / 10 : null, open_count: b.open, capital_at_risk: b.risk };
+      };
+      return [
+        row('all', { realized: swing.realized + day.realized, unrealized: swing.unrealized, closed: swing.closed.concat(day.closed), open: swing.open + day.open, risk: swing.risk + day.risk }),
+        row('day', day), row('swing', swing),
+      ];
+    },
+  });
+
+  dash.calc('scope_series', {
+    inputs: ['history', 'daytrades'],
+    title: 'P&L over time by book',
+    description: 'Swing: pnl_history.csv snapshots where every open trade was priced. Day: cumulative realized day-trade P&L at each close. All: the two added at every point.',
+    fn: (history, daytrades) => {
+      const swing = history.filter((r) => ptbN(r.priced_open) >= ptbN(r.open_count) && ptbN(r.total_pnl) !== null)
+        .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) })).filter((p) => !isNaN(p.t)).sort((a, b) => a.t - b.t);
+      const closes = daytrades.filter((t) => t.status === 'CLOSED' && ptbN(t.pnl_usd) !== null)
+        .map((t) => ({ t: ptbNY(t.close_date, t.close_time_et), p: Number(t.pnl_usd) })).filter((c) => !isNaN(c.t)).sort((a, b) => a.t - b.t);
+      let cum = 0; const day = [];
+      const first = daytrades.map((t) => ptbNY(t.open_date, t.open_time_et)).filter((d) => !isNaN(d)).sort((a, b) => a - b)[0];
+      if (first && closes.length) day.push({ t: first, v: 0 });
+      closes.forEach((c) => { cum += c.p; day.push({ t: c.t, v: Math.round(cum * 100) / 100 }); });
+      const at = (arr, t) => { let v = 0; for (const p of arr) { if (p.t <= t) v = p.v; else break; } return v; };
+      const times = [...new Set(swing.concat(day).map((p) => +p.t))].sort((a, b) => a - b).map((x) => new Date(x));
+      const all = times.map((t) => ({ t, v: Math.round((at(swing, t) + at(day, t)) * 100) / 100 }));
+      const out = (scope, arr) => arr.map((p) => ({ scope, as_of: p.t.toISOString(), total_pnl: p.v }));
+      return out('all', all).concat(out('day', day), out('swing', swing));
+    },
+  });
+
+  ptb.srow = (scope) => {
+    const s = dash.data('scopes');
+    if (s.status !== 'ok' || !Array.isArray(s.data)) return null;
+    return s.data.find((r) => r.scope === (scope || window.ptbScope)) || null;
+  };
+
+  (() => {
+    const names = ['total', 'lede-total', 'realized', 'lede-realized', 'lede-unrealized', 'closed-count', 'open-count', 'at-risk', 'winrate', 'pnl-history', 'pnl-chart'];
+    const mark = () => document.querySelectorAll('#pnl-scope button').forEach((b) => {
+      const on = b.dataset.scope === window.ptbScope; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#pnl-scope button').forEach((b) => b.addEventListener('click', () => {
+      window.ptbScope = b.dataset.scope; mark();
+      try { localStorage.setItem('ptb-scope', window.ptbScope); } catch (e) {}
+      names.forEach((n) => dash.draw(n));
+    }));
+    mark();
+  })();
+</script>
+
+<script>
   const moneyDraw = (field, toned) => (el) => {
-    const r = ptb.row('summary');
+    const r = ptb.srow();
     el.classList.remove('dash-skeleton');
     el.textContent = r ? ptb.money(r[field]) : '—';
     if (toned) ptb.tone(el, r ? r[field] : 0);
@@ -509,11 +612,11 @@
   dash.draw('realized', moneyDraw('realized_pnl', true));
   dash.draw('lede-realized', moneyDraw('realized_pnl', false));
   dash.draw('lede-unrealized', moneyDraw('unrealized_pnl', false));
-  dash.draw('closed-count', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.closed_count) : '—'; });
-  dash.draw('open-count', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.open_count) : '—'; });
-  dash.draw('at-risk', (el) => { const r = ptb.row('summary'); el.textContent = r ? ptb.plain(r.capital_at_risk) : '—'; });
+  dash.draw('closed-count', (el) => { const r = ptb.srow(); el.textContent = r ? String(r.closed_count) : '—'; });
+  dash.draw('open-count', (el) => { const r = ptb.srow(); el.textContent = r ? String(r.open_count) : '—'; });
+  dash.draw('at-risk', (el) => { const r = ptb.srow(); el.textContent = r ? ptb.plain(r.capital_at_risk) : '—'; });
   dash.draw('winrate', (el) => {
-    const r = ptb.row('summary');
+    const r = ptb.srow();
     el.textContent = !r ? '—' : (r.win_rate === null ? 'n/a' : `${r.win_rate}%`);
   });
   dash.draw('asof', (el) => {
@@ -641,8 +744,9 @@
     const s = dash.data('pnl_by_trade');
     box.replaceChildren();
     if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
-    const rows = s.data.slice().sort((a, b) => b.pnl_usd - a.pnl_usd);
-    if (!rows.length) { box.textContent = 'No priced trades yet.'; return; }
+    const sc = window.ptbScope || 'all';
+    const rows = s.data.filter((r) => sc === 'all' || (sc === 'day' ? r.state === 'day' : r.state !== 'day')).sort((a, b) => b.pnl_usd - a.pnl_usd);
+    if (!rows.length) { box.textContent = sc === 'day' ? 'No closed day trades yet.' : 'No priced trades yet.'; return; }
     const W = Math.max(280, box.clientWidth || 600);
     const rowH = 30;
     const H = rows.length * rowH + 28;
@@ -674,7 +778,7 @@
       .text((r) => ptb.money(r.pnl_usd));
     g.on('pointerenter pointermove', (ev, r) => {
       const [mx, my] = d3.pointer(ev, box);
-      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : 'closed'} · ${ptb.money(r.pnl_usd)}`)
+      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : r.state === 'day' ? 'day trade, closed' : 'closed'} · ${ptb.money(r.pnl_usd)}`)
         .style('left', Math.min(mx + 12, box.clientWidth - 220) + 'px').style('top', (my + 12) + 'px');
     }).on('pointerleave', () => tip.style('opacity', 0));
   });
@@ -682,19 +786,19 @@
 
 <script>
   dash.draw('pnl-history', (box) => {
-    const s = dash.data('history');
+    const s = dash.data('scope_series');
     box.replaceChildren();
     if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
-    // Skip snapshots that priced only some open trades: their total would be wrong.
-    const pts = s.data.filter((r) => Number(r.priced_open) >= Number(r.open_count))
-      .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl), src: r.source }))
+    const sc = window.ptbScope || 'all';
+    const pts = s.data.filter((r) => r.scope === sc)
+      .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) }))
       .filter((p) => !isNaN(p.t) && !isNaN(p.v)).sort((a, b) => a.t - b.t);
     if (!pts.length) { box.textContent = 'No snapshots yet.'; return; }
     const W = Math.max(280, box.clientWidth || 600);
     const H = 220;
     const m = { t: 16, r: 64, b: 26, l: 8 };
     const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
-      .attr('role', 'img').attr('aria-label', `Total P&L over time, latest ${ptb.money(pts[pts.length - 1].v)}`);
+      .attr('role', 'img').attr('aria-label', `${sc === 'day' ? 'Day-trade' : sc === 'swing' ? 'Swing' : 'Total'} P&L over time, latest ${ptb.money(pts[pts.length - 1].v)}`);
     const lo = Math.min(0, d3.min(pts, (p) => p.v));
     const hi = Math.max(0, d3.max(pts, (p) => p.v));
     const pad = Math.max(10, (hi - lo) * 0.12);
@@ -987,13 +1091,13 @@
     const p = ofc.pill(c); el.textContent = p.text; el.classList.add(`is-${p.level}`);
   });
   const tvMoney = (field) => (el) => {
-    const r = ptb.row('summary'); el.classList.remove('ofc-up', 'ofc-down');
+    const r = ptb.srow('all'); el.classList.remove('ofc-up', 'ofc-down');
     if (!r) { el.textContent = '—'; return; }
     el.textContent = ptb.money(r[field]); if (r[field] > 0) el.classList.add('ofc-up'); if (r[field] < 0) el.classList.add('ofc-down');
   };
   dash.draw('tv-total', tvMoney('total_pnl'));
   dash.draw('tv-real', tvMoney('realized_pnl'));
-  dash.draw('tv-open', (el) => { const r = ptb.row('summary'); el.textContent = r ? String(r.open_count) : '—'; });
+  dash.draw('tv-open', (el) => { const r = ptb.srow('all'); el.textContent = r ? String(r.open_count) : '—'; });
   dash.draw('tv-dd', (el) => {
     const c = ofc.rows('md_checks'); const d = c && c.find((r) => r.key === 'dd');
     el.textContent = d && d.value !== null && d.value !== undefined ? d3.format('.1%')(d.value) : '—';

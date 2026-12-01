@@ -21,8 +21,17 @@ HEAD = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TinTinTrades</title>
-<meta name="description" content="Paper options trading research: every paper trade, its thesis and its P&amp;L. No real money.">
+<title>TinTinTrades | Paper options trading board</title>
+<meta name="description" content="TinTinTrades: a live paper options trading board. Every day trade and swing trade, its thesis, and its P&amp;L, updated through the trading day. Paper trading only, no real money.">
+<meta name="application-name" content="TinTinTrades">
+<link rel="canonical" href="https://hbbehrens1-afk.github.io/paper-tradeing/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TinTinTrades">
+<meta property="og:title" content="TinTinTrades">
+<meta property="og:description" content="A live paper options trading board: every trade, its thesis and its P&amp;L. No real money.">
+<meta property="og:url" content="https://hbbehrens1-afk.github.io/paper-tradeing/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"TinTinTrades","alternateName":["TinTin Trades","Tintintrades"],"url":"https://hbbehrens1-afk.github.io/paper-tradeing/","description":"A live paper options trading board. Paper trading only, no real money."}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23000'/%3E%3Cpath d='M2 12l4-4 3 2 5-6' stroke='%2322c55e' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <style>

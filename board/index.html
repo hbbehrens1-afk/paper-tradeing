@@ -11,6 +11,9 @@
   }
   .ptb-tile.is-hero { background: radial-gradient(120% 140% at 0% 0%, #0f1a13 0%, var(--color-panel) 60%); }
   .ptb-hist { position: relative; min-height: 220px; }
+  .ptb-hist-head { display: flex; align-items: baseline; gap: var(--cds-gap-md); flex-wrap: wrap; margin-bottom: var(--cds-gap-sm); }
+  .ptb-hist-pct { font-family: var(--font-anthropic-serif); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .ptb-hist-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
   .ptb-hist svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
   .ptb { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
   .ptb-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
@@ -229,13 +232,13 @@
 
   <section class="ptb-section" id="pnl-over-time">
     <h2 class="ptb-h2">P&amp;L over time</h2>
-    <p class="ptb-note">Swing P&amp;L is taken at each price snapshot while the market was open (realized plus open trades at the bid); day-trade P&amp;L steps up or down at each day-trade close. "All trades" adds the two. Green above zero, red below.</p>
+    <p class="ptb-note">Swing P&amp;L is taken at each price snapshot while the market was open (realized plus open trades at the bid); day-trade P&amp;L steps up or down at each day-trade close. "All trades" adds the two. Green above zero, red below. The % (right axis) is the gain or loss as a share of the $10,000 paper book.</p>
     <div class="ptb-hist" data-draw="pnl-history" data-source="scope_series"></div>
   </section>
 
   <section class="ptb-section" id="pnl-by-trade">
     <h2 class="ptb-h2">P&amp;L by trade</h2>
-    <p class="ptb-note">Open swing trades at today's bid, closed trades at their recorded exit. Day trades are marked "(day)".</p>
+    <p class="ptb-note">Open trades at the latest bid, closed trades at their recorded exit. Day trades are marked "(day)". The % is each trade's gain or loss on the premium paid.</p>
     <div class="ptb-chart" data-draw="pnl-chart" data-source="pnl_by_trade"></div>
   </section>
 
@@ -485,6 +488,7 @@
     })),
   });
 
+  const ptbPct = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
   dash.calc('pnl_by_trade', {
     inputs: ['trades', 'marks', 'daytrades'],
     title: 'P&L by trade',
@@ -492,11 +496,11 @@
     fn: (trades, marks, daytrades) => {
       const markBy = new Map(marks.map((m) => [m.trade_id, m]));
       const days = daytrades.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd))).map((t) => ({
-        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', book: 'day', pnl_usd: Number(t.pnl_usd),
+        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', book: 'day', pnl_usd: Number(t.pnl_usd), pnl_pct: ptbPct(t.pnl_pct),
       })).concat(daytrades.filter((t) => t.status === 'OPEN').map((t) => {
         const raw = markBy.get(t.trade_id)?.unrealized_pnl_usd;
         return { trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'open', book: 'day',
-          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw) };
+          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw), pnl_pct: ptbPct(markBy.get(t.trade_id)?.unrealized_pnl_pct) };
       }));
       return days.concat(trades.map((t) => {
         const closed = t.status === 'CLOSED';
@@ -506,6 +510,7 @@
           label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`,
           state: closed ? 'closed' : 'open',
           pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw),
+          pnl_pct: ptbPct(closed ? t.pnl_pct : markBy.get(t.trade_id)?.unrealized_pnl_pct),
         };
       }).filter((r) => r.pnl_usd !== null && !isNaN(r.pnl_usd)));
     },
@@ -776,7 +781,7 @@
     const probe = svg.append('text').text(rows.reduce((a, r) => (r.label.length > a.length ? r.label : a), ''));
     const labW = (probe.node().getComputedTextLength() || 90) + 10;
     probe.remove();
-    const valPad = 70;
+    const valPad = 118;
     const ext = d3.max(rows, (r) => Math.abs(r.pnl_usd)) || 1;
     const x = d3.scaleLinear().domain([-ext, ext]).nice().range([labW + valPad, W - valPad]);
     const y = d3.scaleBand().domain(rows.map((r) => r.trade_id)).range([4, H - 24]).padding(0.3);
@@ -795,10 +800,10 @@
       .attr('x', (r) => (r.pnl_usd >= 0 ? x(r.pnl_usd) + 6 : x(r.pnl_usd) - 6))
       .attr('text-anchor', (r) => (r.pnl_usd >= 0 ? 'start' : 'end'))
       .attr('y', (r) => y(r.trade_id) + y.bandwidth() / 2).attr('dy', '0.35em')
-      .text((r) => ptb.money(r.pnl_usd));
+      .text((r) => ptb.money(r.pnl_usd) + (r.pnl_pct === null ? '' : ` (${d3.format('+.0f')(r.pnl_pct)}%)`));
     g.on('pointerenter pointermove', (ev, r) => {
       const [mx, my] = d3.pointer(ev, box);
-      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : r.state === 'day' ? 'day trade, closed' : 'closed'} · ${ptb.money(r.pnl_usd)}`)
+      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : r.state === 'day' ? 'day trade, closed' : 'closed'} · ${ptb.money(r.pnl_usd)}${r.pnl_pct === null ? '' : ` (${d3.format('+.1f')(r.pnl_pct)}% on the premium paid)`}`)
         .style('left', Math.min(mx + 12, box.clientWidth - 220) + 'px').style('top', (my + 12) + 'px');
     }).on('pointerleave', () => tip.style('opacity', 0));
   });
@@ -814,9 +819,17 @@
       .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) }))
       .filter((p) => !isNaN(p.t) && !isNaN(p.v)).sort((a, b) => a.t - b.t);
     if (!pts.length) { box.textContent = 'No snapshots yet.'; return; }
+    const BOOK = 10000;
+    const pc = (v) => d3.format('+.2f')(v / BOOK * 100).replace('+0.00', '0.00') + '%';
+    const lastV = pts[pts.length - 1].v;
+    const head = d3.select(box).append('div').attr('class', 'ptb-hist-head');
+    const big = head.append('span').attr('class', 'ptb-hist-pct').text(pc(lastV))
+      .style('color', lastV > 0 ? 'var(--color-ok)' : lastV < 0 ? 'var(--color-bad)' : null);
+    head.append('span').attr('class', 'ptb-hist-sub')
+      .text(`${lastV >= 0 ? 'Up' : 'Down'} ${ptb.money(lastV).replace(/^[+−-]/, '')} since ${d3.timeFormat('%-d %b')(pts[0].t)} on the $10,000 paper book`);
     const W = Math.max(280, box.clientWidth || 600);
     const H = 220;
-    const m = { t: 16, r: 64, b: 26, l: 8 };
+    const m = { t: 16, r: 112, b: 26, l: 8 };
     const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
       .attr('role', 'img').attr('aria-label', `${sc === 'day' ? 'Day-trade' : sc === 'swing' ? 'Swing' : 'Total'} P&L over time, latest ${ptb.money(pts[pts.length - 1].v)}`);
     const lo = Math.min(0, d3.min(pts, (p) => p.v));
@@ -833,6 +846,10 @@
       .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
     svg.append('g').selectAll('text').data(yTicks).join('text')
       .attr('x', m.l - 8).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d3.format('$,.0f')(d));
+    // right axis: the same gridlines as % of the paper book
+    svg.append('g').selectAll('text').data(yTicks).join('text')
+      .attr('x', W - 4).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end')
+      .text((d) => d3.format('+.1~f')(d / BOOK * 100).replace('+0', '0') + '%');
     const days = (t1 - t0) / 86400000;
     const xt = x.ticks(days < 10 ? d3.timeDay.every(1) : Math.max(2, Math.floor(W / 120)));
     svg.append('g').selectAll('text').data(xt).join('text')
@@ -857,6 +874,9 @@
     svg.append('text').attr('x', x(last.t) + 9).attr('y', y(last.v)).attr('dy', '0.35em')
       .style('fill', last.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)').style('font-weight', 600)
       .text(ptb.money(last.v));
+    svg.append('text').attr('x', x(last.t) + 9).attr('y', y(last.v) + 15).attr('dy', '0.35em')
+      .style('fill', last.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)')
+      .text(pc(last.v));
     const tip = d3.select(box).append('div').attr('class', 'ptb-tip').style('opacity', 0);
     const fmt = d3.timeFormat('%a %-d %b, %H:%M');
     svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - m.b)
@@ -866,7 +886,7 @@
         const t = x.invert(px);
         const p = pts.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
         const [bx, by] = d3.pointer(ev, box);
-        tip.style('opacity', 1).text(`${fmt(p.t)} · ${ptb.money(p.v)}`)
+        tip.style('opacity', 1).text(`${fmt(p.t)} · ${ptb.money(p.v)} (${pc(p.v)})`)
           .style('left', Math.min(bx + 12, box.clientWidth - 200) + 'px').style('top', (by + 12) + 'px');
       })
       .on('pointerleave', () => tip.style('opacity', 0));

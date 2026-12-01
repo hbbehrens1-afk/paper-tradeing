@@ -254,6 +254,7 @@
       <table class="ptb-table" id="dt-table" hidden data-source="daytrade_view" data-row-key="trade_id" aria-label="Day trades">
         <thead><tr>
           <th data-field="label">Contract</th>
+          <th data-field="kind">Call / put</th>
           <th data-field="day">Day</th>
           <th data-field="times">Open → close (ET)</th>
           <th data-field="state">Status</th>
@@ -274,6 +275,7 @@
       <table class="ptb-table" id="closed-table" hidden data-source="closed_view" data-row-key="trade_id" aria-label="Closed trades">
         <thead><tr>
           <th data-field="label">Contract</th>
+          <th data-field="kind">Call / put</th>
           <th data-field="open_day">Opened</th>
           <th data-field="close_date">Closed</th>
           <th data-field="exit_reason">Reason</th>
@@ -472,6 +474,7 @@
     fn: (trades) => trades.filter((t) => t.status === 'CLOSED').map((t) => ({
       trade_id: t.trade_id,
       label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+      kind: t.type === 'call' ? 'Call' : 'Put',
       open_day: String(t.open_date).slice(0, 10),
       close_date: String(t.close_date).slice(0, 10),
       exit_reason: t.exit_reason,
@@ -648,7 +651,7 @@
       const tr = document.createElement('tr');
       tr.dataset.key = encodeURIComponent(r.trade_id);
       const cells = [
-        [r.label, ''], [r.open_day, ''], [r.close_date, ''], [r.exit_reason, ''],
+        [r.label, ''], [r.kind, 'kind'], [r.open_day, ''], [r.close_date, ''], [r.exit_reason, ''],
         [d3.format('$.2f')(r.entry_price), 'num'], [d3.format('$.2f')(r.exit_price), 'num'],
         [ptb.money(r.pnl_usd), 'num tone'], [d3.format('+.1f')(r.pnl_pct) + '%', 'num tone'],
       ];
@@ -657,6 +660,7 @@
         td.textContent = text;
         if (cls.includes('num')) td.className = 'num';
         if (cls.includes('tone')) ptb.tone(td, r.pnl_usd);
+        if (cls === 'kind') td.style.color = r.kind === 'Call' ? 'var(--color-ok)' : 'var(--color-bad)';
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
@@ -870,6 +874,7 @@
       return {
         trade_id: t.trade_id,
         label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+        kind: t.type === 'call' ? 'Call' : 'Put',
         day: String(t.open_date).slice(0, 10),
         times: `${t.open_time_et || '?'} → ${closed ? (t.close_time_et || '?') : 'open'}`,
         state: closed ? (t.exit_reason || 'closed') : 'OPEN',
@@ -916,7 +921,7 @@
     rows.forEach((r) => {
       const tr = document.createElement('tr');
       tr.dataset.key = encodeURIComponent(r.trade_id);
-      [[r.label, ''], [r.day, ''], [r.times, ''], [r.state, ''],
+      [[r.label, ''], [r.kind, 'kind'], [r.day, ''], [r.times, ''], [r.state, ''],
        [f2(r.entry_price), 'num'], [f2(r.exit_price), 'num'],
        [r.pnl_usd === null ? '—' : ptb.money(r.pnl_usd), 'num tone'],
        [r.pnl_pct === null ? '—' : d3.format('+.1f')(r.pnl_pct) + '%', 'num tone']].forEach(([text, cls]) => {
@@ -924,6 +929,7 @@
         td.textContent = text;
         if (cls.includes('num')) td.className = 'num';
         if (cls.includes('tone') && r.pnl_usd !== null) ptb.tone(td, r.pnl_usd);
+        if (cls === 'kind') td.style.color = r.kind === 'Call' ? 'var(--color-ok)' : 'var(--color-bad)';
         tr.appendChild(td);
       });
       tbody.appendChild(tr);

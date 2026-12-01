@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Trader Board</title>
+<meta name="description" content="Paper options trading research: every paper trade, its thesis and its P&amp;L. No real money.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23000'/%3E%3Cpath d='M2 12l4-4 3 2 5-6' stroke='%2322c55e' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+  :root {
+    --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-anthropic-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 30px;
+    --cds-font-weight-medium: 600;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 12px; --cds-gap-lg: 16px; --cds-gap-xl: 28px;
+    --cds-pad-sm: 8px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-radius: 10px;
+    --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.5);
+    color-scheme: dark;
+  }
+  html, body { margin: 0; background: #000; color: #f1f3f2; }
+  body { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
+  #dash-root { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; box-sizing: border-box; }
+  .site-foot { margin-top: 32px; color: #8f9895; font-size: 12px; }
+  .site-foot a { color: #8f9895; }
+  .dash-skeleton { opacity: .5; }
+</style>
+<script>
+/* Stand-in for the claude.ai page runtime: same calls the board uses, backed by the repo's CSVs. */
+(() => {
+  const FILES = { trades: 'trades.csv', daytrades: 'daytrades.csv', hedges: 'hedges.csv', marks: 'marks.csv', history: 'pnl_history.csv' };
+  const sets = {}, calcs = {}, draws = {}, mounted = new Map(), dataCbs = [];
+  Object.keys(FILES).forEach((k) => { sets[k] = { status: 'loading', data: null }; });
+  const val = (name) => {
+    if (sets[name]) return sets[name];
+    const c = calcs[name];
+    if (!c) return { status: 'error', data: null };
+    if (c.cache) return c.cache;
+    const ins = c.inputs.map(val);
+    if (ins.some((s) => s.status === 'error')) return (c.cache = { status: 'error', data: null });
+    if (ins.some((s) => s.status !== 'ok')) return { status: 'loading', data: null };
+    try { c.cache = { status: 'ok', data: c.fn(...ins.map((s) => s.data)) }; }
+    catch (e) { console.error('calc ' + name, e); c.cache = { status: 'error', data: null }; }
+    return c.cache;
+  };
+  const runDraw = (name) => {
+    const d = draws[name];
+    if (!d) return;
+    document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
+      try {
+        if (typeof d === 'function') d(el);
+        else {
+          if (!mounted.has(el)) mounted.set(el, d.mount ? d.mount(el) : undefined);
+          if (d.update) d.update(el, mounted.get(el));
+        }
+      } catch (e) { console.error('draw ' + name, e); }
+    });
+  };
+  const redraw = () => {
+    Object.values(calcs).forEach((c) => { c.cache = null; });
+    Object.keys(draws).forEach(runDraw);
+    dataCbs.forEach((cb) => { try { cb(); } catch (e) { console.error(e); } });
+  };
+  window.dash = {
+    calc(name, spec) { calcs[name] = { inputs: spec.inputs || [], fn: spec.fn, cache: null }; },
+    draw(name, fn) { if (fn) draws[name] = fn; if (document.readyState !== 'loading') runDraw(name); },
+    data: val,
+    onData(cb) { dataCbs.push(cb); },
+    setLink() {},
+  };
+  const load = async () => {
+    await Promise.all(Object.entries(FILES).map(async ([k, f]) => {
+      try {
+        const r = await fetch(f + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        sets[k] = { status: 'ok', data: d3.csvParse(await r.text()) };
+      } catch (e) { if (sets[k].status !== 'ok') sets[k] = { status: 'error', data: null }; }
+    }));
+    redraw();
+    const stamp = document.getElementById('site-loaded');
+    if (stamp) stamp.textContent = new Date().toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  };
+  document.addEventListener('DOMContentLoaded', () => { load(); setInterval(load, 120000); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+})();
+</script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+  /* Black board: tokens redefined on the page's own wrapper so it stays black in both themes. */
+  #dash-root { background: #000; }
+  .ptb {
+    --color-fg: #f1f3f2; --color-fg-muted: #8f9895; --color-panel: #0b0d0c; --color-border-line: #1d2220;
+    --color-ok: #22c55e; --color-bad: #ef4444;
+    --cds-chart-grid: #1a1f1d; --cds-chart-reference: #4b5451; --cds-text-secondary: #8f9895;
+    --cds-surface-popover: #111413; --cds-border: #2a302d;
+    background: #000; color: var(--color-fg); color-scheme: dark;
+  }
+  .ptb-tile.is-hero { background: radial-gradient(120% 140% at 0% 0%, #0f1a13 0%, var(--color-panel) 60%); }
+  .ptb-hist { position: relative; min-height: 220px; }
+  .ptb-hist svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ptb { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ptb-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ptb-scope { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--color-border-line); border-radius: 999px; align-self: flex-start; background: var(--color-panel); }
+  .ptb-scope button { appearance: none; cursor: pointer; font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium);
+    color: var(--color-fg-muted); background: transparent; border: 0; border-radius: 999px; padding: 6px 14px; }
+  .ptb-scope button:hover { color: var(--color-fg); }
+  .ptb-scope button:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 2px; }
+  .ptb-scope button.is-on { background: var(--color-fg); color: #000; }
+  .ptb-eyebrow { font-size: var(--cds-font-size-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .ptb-chip { border: 1px solid var(--color-border-line); border-radius: 999px; padding: 2px 8px; letter-spacing: .04em; }
+  .ptb-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .ptb-lede { margin: 0; max-width: 62ch; line-height: 1.5; color: var(--color-fg-muted); }
+  .ptb-lede b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .ptb-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .ptb-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .ptb-tile.is-hero { grid-column: span 2; }
+  @media (max-width: 520px) { .ptb-tile.is-hero { grid-column: span 1; } }
+  .ptb-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); letter-spacing: .04em; text-transform: uppercase; }
+  .ptb-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .is-hero .ptb-big { font-size: 2.6rem; }
+  .ptb-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .is-up { color: var(--color-ok); }
+  .is-down { color: var(--color-bad); }
+  .ptb-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ptb-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ptb-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+  .ptb-chart { position: relative; min-height: 180px; }
+  .ptb-chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .ptb-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 6px 10px; font-size: var(--cds-font-size-caption); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ptb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--cds-gap-md); }
+  .ptb-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+  .ptb-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); }
+  .ptb-contract { font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-heading); }
+  .ptb-side { font-size: var(--cds-font-size-caption); border-radius: 999px; padding: 1px 8px; border: 1px solid currentColor; text-transform: uppercase; letter-spacing: .06em; }
+  .ptb-pnl { font-family: var(--font-anthropic-serif); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .ptb-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cds-gap-xs) var(--cds-gap-sm); font-size: var(--cds-font-size-caption); }
+  .ptb-kv span { color: var(--color-fg-muted); display: block; }
+  .ptb-kv b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .ptb-range { display: flex; flex-direction: column; gap: 4px; }
+  .ptb-range-bar { position: relative; height: 8px; border-radius: 4px; background: var(--cds-chart-grid); }
+  .ptb-range-zero { position: absolute; top: -3px; width: 1px; height: 14px; background: var(--cds-chart-reference); }
+  .ptb-range-dot { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); border: 2px solid var(--color-panel); }
+  .ptb-range-ends { display: flex; justify-content: space-between; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .ptb-thesis { margin: 0; line-height: 1.45; font-size: var(--cds-font-size-body); }
+  .ptb-catalyst { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ptb-table-wrap { overflow-x: auto; }
+  .ptb-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-body); }
+  .ptb-table th { text-align: left; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ptb-table td { padding: 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ptb-table .num { text-align: right; }
+  .ptb-empty { padding: var(--cds-pad-lg); border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .ptb-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ptb-foot summary { cursor: pointer; }
+  .ptb-foot ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; line-height: 1.5; max-width: 70ch; }
+  [data-dash-source-state=refreshing] { opacity: .5; }
+
+  /* ---- Views: the board and the trading office are two sections of one page. ---- */
+  .dsk-nav { display: flex; gap: var(--cds-gap-sm); flex-wrap: wrap; margin-bottom: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); }
+  .dsk-tab {
+    appearance: none; cursor: pointer; font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium);
+    color: #c9d0cd; background: #0b0d0c; border: 1px solid #1d2220; border-radius: 999px; padding: 7px 16px;
+  }
+  .dsk-tab:hover { border-color: #3a4440; color: #f1f3f2; }
+  .dsk-tab:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+  .dsk-tab.is-on { background: #f1f3f2; color: #000; border-color: #f1f3f2; }
+
+  /* ---- The trading office. Single dark, after-hours look by choice. ---- */
+  .ofc {
+    --ofc-wall: #141920; --ofc-wall-2: #1a2029; --ofc-trim: #2a313b; --ofc-floor: #231d18; --ofc-floor-2: #2b241e;
+    --ofc-ink: #eceff1; --ofc-muted: #8e97a1; --ofc-ok: #22c55e; --ofc-warn: #f5a524; --ofc-bad: #ef4444; --ofc-lamp: #ffd28a;
+    display: flex; flex-direction: column; gap: var(--cds-gap-lg); color: var(--ofc-ink); color-scheme: dark; font-family: var(--font-anthropic-sans);
+  }
+  .ofc-head { display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+  .ofc-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .ofc-lede { margin: 0; color: var(--ofc-muted); max-width: 64ch; line-height: 1.5; }
+  .ofc-lede b { color: var(--ofc-ink); font-weight: var(--cds-font-weight-medium); }
+
+  /* The room: everything inside scales with its width (container query units). */
+  .ofc-room {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 260px; overflow: hidden; container-type: inline-size;
+    border-radius: var(--cds-radius); border: 1px solid #222a33; background: var(--ofc-floor);
+  }
+  .ofc-wall { position: absolute; inset: 0 0 58% 0;
+    background: repeating-linear-gradient(90deg, transparent 0 9.9cqw, rgba(255,255,255,.02) 9.9cqw 10cqw), linear-gradient(180deg, var(--ofc-wall-2), var(--ofc-wall)); }
+  .ofc-base { position: absolute; left: 0; right: 0; top: 42%; height: 0.8cqw; background: #2e3640; }
+  .ofc-floor { position: absolute; inset: 42.8% 0 0 0;
+    background: repeating-linear-gradient(90deg, transparent 0 7.6cqw, rgba(0,0,0,.25) 7.6cqw 7.8cqw), linear-gradient(180deg, var(--ofc-floor-2), var(--ofc-floor)); }
+  .ofc-lamps { position: absolute; left: 0; right: 0; top: 0; height: 4cqw; display: flex; justify-content: space-around; }
+  .ofc-lamp { position: relative; width: 4cqw; }
+  .ofc-lamp::before { content: ""; position: absolute; left: 1.9cqw; top: 0; width: .25cqw; height: 1.6cqw; background: #3a414b; }
+  .ofc-lamp::after { content: ""; position: absolute; left: .3cqw; top: 1.6cqw; width: 3.4cqw; height: 1.3cqw; border-radius: 2cqw 2cqw .4cqw .4cqw; background: #2f353d;
+    box-shadow: 0 1.2cqw 2.4cqw -.3cqw rgba(255,210,138,.35), inset 0 -.35cqw 0 var(--ofc-lamp); }
+  .ofc-window { position: absolute; left: 2%; top: 9%; width: 17%; height: 24%; border: .4cqw solid var(--ofc-trim); border-radius: .4cqw; overflow: hidden;
+    background: linear-gradient(180deg, #0a1426, #1b2840); }
+  .ofc-window.is-day { background: linear-gradient(180deg, #4f7fb8, #9cc2e6); }
+  .ofc-window svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70%; }
+  .ofc-window::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: .4cqw; background: var(--ofc-trim); }
+  .ofc-wb { position: absolute; left: 73%; top: 8%; width: 18%; background: #e9ecee; color: #1d3f8a; border: .45cqw solid #8f979f; border-radius: .4cqw;
+    padding: .6cqw .9cqw; font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive; box-shadow: 0 .8cqw 1.6cqw rgba(0,0,0,.4); }
+  .ofc-wb b { display: block; font-size: max(8px, 1.15cqw); color: #a02626; }
+  .ofc-wb ul { margin: .2cqw 0 0; padding-left: 1.2cqw; font-size: max(7px, .95cqw); line-height: 1.3; }
+  .ofc-clock { position: absolute; left: 93.2%; top: 10%; width: 5.4cqw; height: 5.4cqw; }
+  .ofc-clock svg { display: block; width: 100%; height: 100%; }
+
+  /* Wall TV with the desk's numbers. */
+  .ofc-tv { position: absolute; left: 34%; top: 7%; width: 30%; height: 29%; background: #050607; border: .7cqw solid #2a2f36; border-radius: .8cqw;
+    box-shadow: 0 1cqw 2.6cqw rgba(0,0,0,.6); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr 1fr; gap: .4cqw .9cqw; padding: .9cqw 1.1cqw; }
+  .ofc-tv-top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: max(7px, .95cqw); color: var(--ofc-muted); letter-spacing: .06em; text-transform: uppercase; }
+  .ofc-tv-cell { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .ofc-tv-cell span { font-size: max(7px, .9cqw); color: var(--ofc-muted); text-transform: uppercase; letter-spacing: .05em; }
+  .ofc-tv-cell b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: max(11px, 2.3cqw); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ofc-up { color: var(--ofc-ok); } .ofc-down { color: var(--ofc-bad); }
+  .ofc-pill { border-radius: 999px; padding: .1cqw .7cqw; border: 1px solid currentColor; text-transform: none; letter-spacing: 0; }
+  .ofc-pill.is-ok { color: var(--ofc-ok); } .ofc-pill.is-warn { color: var(--ofc-warn); } .ofc-pill.is-bad { color: var(--ofc-bad); }
+
+  /* The MD's glass office. */
+  .ofc-glass { position: absolute; left: 1.5%; top: 40%; width: 21%; height: 46%; border: .25cqw solid rgba(170,200,230,.35); border-bottom: none;
+    background: linear-gradient(180deg, rgba(150,185,225,.08), rgba(150,185,225,.03)); border-radius: .5cqw .5cqw 0 0; }
+  .ofc-glass-sign { position: absolute; left: 1.5%; top: 37.6%; width: 21%; text-align: center; font-size: max(7px, .95cqw); color: #b9c4d0; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* Props on the floor. */
+  .ofc-prop { position: absolute; transform: translateX(-50%); }
+  .ofc-prop svg { display: block; width: 100%; height: 100%; }
+
+  /* Interactive layer (drawn by script). */
+  .ofc-layer { position: absolute; inset: 0; }
+  .ofc-station { position: absolute; width: 15cqw; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+  .ofc-station:focus-visible { outline: 2px solid var(--ofc-ok); outline-offset: .4cqw; border-radius: .6cqw; }
+  .ofc-station svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ofc-plate { margin-top: .3cqw; font-size: max(8px, 1.05cqw); white-space: nowrap; padding: .15cqw .7cqw; border-radius: .4cqw; background: rgba(0,0,0,.45); color: var(--ofc-ink); }
+  .ofc-plate.is-open { color: var(--ofc-muted); border: 1px dashed #3b434c; background: transparent; }
+  .ofc-station.is-picked .ofc-plate { outline: 1px solid var(--ofc-ok); }
+  .ofc-station.is-visited .ofc-plate { background: rgba(34,197,94,.18); }
+  .ofc-md { position: absolute; width: 7.2cqw; transform: translate(-50%, -100%); pointer-events: none; }
+  .ofc-md svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ofc-md.is-left svg { transform: scaleX(-1); }
+  .ofc-bubble { position: absolute; z-index: 200; max-width: min(36cqw, 300px); min-width: 150px; width: max-content; background: #f4f1ec; color: #15181c;
+    border-radius: 10px; padding: 7px 10px; font-size: max(11px, 1.15cqw); line-height: 1.35; box-shadow: 0 6px 18px rgba(0,0,0,.45);
+    border-left: 4px solid var(--ofc-st, var(--ofc-ok)); pointer-events: none; }
+  .ofc-bubble b { display: block; font-size: max(9px, .9cqw); letter-spacing: .05em; text-transform: uppercase; color: #5b636c; margin-bottom: 2px; }
+  .ofc-bubble.is-warn { --ofc-st: var(--ofc-warn); } .ofc-bubble.is-bad { --ofc-st: var(--ofc-bad); } .ofc-bubble.is-break { --ofc-st: #8b5e3c; }
+  .ofc-leg-a, .ofc-leg-b { transform-box: fill-box; transform-origin: 50% 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ofc-md.is-walking .ofc-leg-a { animation: ofc-step .5s ease-in-out infinite alternate; }
+    .ofc-md.is-walking .ofc-leg-b { animation: ofc-step .5s ease-in-out infinite alternate-reverse; }
+    .ofc-md.is-walking .ofc-body { animation: ofc-bob .25s ease-in-out infinite alternate; }
+    .ofc-typing { animation: ofc-type 1.2s steps(2) infinite; }
+  }
+  @keyframes ofc-step { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes ofc-bob { from { transform: translateY(0); } to { transform: translateY(-1.2px); } }
+  @keyframes ofc-type { from { opacity: .45; } to { opacity: 1; } }
+
+  /* Under the room: the team and the MD's rounds. */
+  .ofc-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-lg); }
+  .ofc-panel { background: #0b0d0c; border: 1px solid #1d2220; border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ofc-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ofc-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--ofc-muted); }
+  .ofc-team { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .ofc-card { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--cds-gap-md); align-items: start; padding: var(--cds-pad-sm) var(--cds-pad-md); border-radius: 8px; border: 1px solid #1d2220; }
+  .ofc-card.is-picked { border-color: var(--ofc-ok); background: rgba(34,197,94,.06); }
+  .ofc-card.is-open { border-style: dashed; color: var(--ofc-muted); }
+  .ofc-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; grid-row: span 3; background: var(--ofc-c, #3b434c); }
+  .ofc-card b { font-weight: var(--cds-font-weight-medium); }
+  .ofc-card small { color: var(--ofc-muted); font-size: var(--cds-font-size-caption); }
+  .ofc-card p { margin: 0; font-size: var(--cds-font-size-caption); line-height: 1.45; color: #c3cad1; }
+  .ofc-rounds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ofc-rounds li { display: grid; grid-template-columns: auto 6.5em 1fr; gap: var(--cds-gap-sm); align-items: baseline; font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .ofc-rounds li i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--ofc-ok); }
+  .ofc-rounds li.is-warn i { background: var(--ofc-warn); } .ofc-rounds li.is-bad i { background: var(--ofc-bad); }
+  .ofc-rounds li b { font-weight: var(--cds-font-weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ofc-rounds li span { color: #c3cad1; min-width: 0; }
+
+</style>
+
+<section id="board" class="dsk-view">
+<div class="ptb">
+  <header class="ptb-head" id="overview">
+    <div class="ptb-eyebrow"><span class="ptb-chip">Paper trading only</span><span>Day trades only since Dec 1 · long calls and puts · 1 contract · ≤ $350</span></div>
+    <h1 class="ptb-title">Paper Trader Board</h1>
+    <p class="ptb-lede">Total P&amp;L is <b data-draw="lede-total" data-source="scopes" data-field="total_pnl">—</b>: <b data-draw="lede-realized" data-source="scopes" data-field="realized_pnl">—</b> realized from closed trades and <b data-draw="lede-unrealized" data-source="scopes" data-field="unrealized_pnl">—</b> on open positions marked at the bid. Prices as of <b data-draw="asof" data-source="marks" data-field="as_of" data-row="0">—</b>.</p>
+    <div class="ptb-scope" id="pnl-scope" role="group" aria-label="Which trades the P&amp;L numbers and charts include">
+      <button type="button" class="is-on" data-scope="all" aria-pressed="true">All trades</button>
+      <button type="button" data-scope="day" aria-pressed="false">Day trades</button>
+      <button type="button" data-scope="swing" aria-pressed="false">Swing trades</button>
+    </div>
+  </header>
+
+  <section class="ptb-tiles" id="kpis" aria-label="Key numbers">
+    <div class="ptb-tile is-hero" id="tile-total">
+      <span class="ptb-label">Total P&amp;L</span>
+      <span class="ptb-big" data-draw="total" data-source="scopes" data-field="total_pnl">—</span>
+      <span class="ptb-sub">Realized plus open positions at the bid</span>
+    </div>
+    <div class="ptb-tile" id="tile-realized">
+      <span class="ptb-label">Realized</span>
+      <span class="ptb-big" data-draw="realized" data-source="scopes" data-field="realized_pnl">—</span>
+      <span class="ptb-sub"><span data-draw="closed-count" data-source="scopes" data-field="closed_count">—</span> closed trades</span>
+    </div>
+    <div class="ptb-tile" id="tile-winrate">
+      <span class="ptb-label">Win rate</span>
+      <span class="ptb-big" data-draw="winrate" data-source="scopes" data-field="win_rate">—</span>
+      <span class="ptb-sub">Target 35–50%, winners 2–3× losers</span>
+    </div>
+    <div class="ptb-tile" id="tile-open">
+      <span class="ptb-label">Open positions</span>
+      <span class="ptb-big" data-draw="open-count" data-source="scopes" data-field="open_count">—</span>
+      <span class="ptb-sub"><span data-draw="at-risk" data-source="scopes" data-field="capital_at_risk">—</span> at risk</span>
+    </div>
+  </section>
+
+  <section class="ptb-section" id="pnl-over-time">
+    <h2 class="ptb-h2">P&amp;L over time</h2>
+    <p class="ptb-note">Swing P&amp;L is taken at each price snapshot while the market was open (realized plus open trades at the bid); day-trade P&amp;L steps up or down at each day-trade close. "All trades" adds the two. Green above zero, red below.</p>
+    <div class="ptb-hist" data-draw="pnl-history" data-source="scope_series"></div>
+  </section>
+
+  <section class="ptb-section" id="pnl-by-trade">
+    <h2 class="ptb-h2">P&amp;L by trade</h2>
+    <p class="ptb-note">Open swing trades at today's bid, closed trades at their recorded exit. Day trades are marked "(day)".</p>
+    <div class="ptb-chart" data-draw="pnl-chart" data-source="pnl_by_trade"></div>
+  </section>
+
+  <section class="ptb-section" id="open-trades">
+    <h2 class="ptb-h2">Open trades</h2>
+    <p class="ptb-note">The bar runs from the stop to the target (swing −50% to +75%, day trades −25% to +40%); the dot is where the option sits at the last price check, about every 30 minutes.</p>
+    <div class="ptb-cards" data-draw="open-cards" data-source="open_view"></div>
+  </section>
+
+  <section class="ptb-section" id="day-trades">
+    <h2 class="ptb-h2">Day trades</h2>
+    <p class="ptb-note">The desk trades day trades only since Dec 1. Opened and closed the same day: at most 9 a day, $2,000 combined, picked at about 11:08 and 12:23 New York time. Exits are checked about every 30 minutes until about 15:40, not continuously. Use the switch at the top to see day-trade P&amp;L on its own.</p>
+    <p class="ptb-note" data-draw="dt-summary" data-source="daytrade_summary"></p>
+    <div class="ptb-empty" id="dt-empty" hidden>No day trades yet. The weekday run opens one only when it finds a catalyst dated that day.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="dt-table" hidden data-source="daytrade_view" data-row-key="trade_id" aria-label="Day trades">
+        <thead><tr>
+          <th data-field="label">Contract</th>
+          <th data-field="day">Day</th>
+          <th data-field="times">Open → close (ET)</th>
+          <th data-field="state">Status</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="exit_price">Exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th class="num" data-field="pnl_pct">P&amp;L %</th>
+        </tr></thead>
+        <tbody data-draw="dt-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ptb-section" id="closed-trades">
+    <h2 class="ptb-h2">Closed swing trades</h2>
+    <div class="ptb-empty" id="closed-empty" hidden>No closed trades yet. A trade closes when it hits its target, its stop, its planned exit date, or one day before expiry.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="closed-table" hidden data-source="closed_view" data-row-key="trade_id" aria-label="Closed trades">
+        <thead><tr>
+          <th data-field="label">Contract</th>
+          <th data-field="open_day">Opened</th>
+          <th data-field="close_date">Closed</th>
+          <th data-field="exit_reason">Reason</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="exit_price">Exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th class="num" data-field="pnl_pct">P&amp;L %</th>
+        </tr></thead>
+        <tbody data-draw="closed-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <details class="ptb-foot" id="notes">
+    <summary>How these numbers are made</summary>
+    <ul>
+      <li>Every trade is a paper trade: no broker is connected and no real orders are placed.</li>
+      <li>Entries are recorded at the ask and exits at the bid, the prices a real order would likely get.</li>
+      <li>Open-trade P&amp;L uses the latest bid from Yahoo Finance, refreshed by the weekday run on the Mac. Quotes are delayed and only as fresh as the last run.</li>
+      <li>Est. win odds is the model's probability that the stock finishes beyond breakeven at the planned exit, from the option's own implied volatility.</li>
+    </ul>
+  </details>
+</div>
+</section>
+
+
+
+<script>
+  const num = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  const label = (t) => `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`;
+
+  dash.calc('summary', {
+    inputs: ['trades', 'marks', 'hedges'],
+    title: 'Overall P&L',
+    description: 'Realized P&L of closed trades and hedge legs plus unrealized P&L of open trades and hedge legs at the latest quotes (long legs at the bid, short legs at the ask). Win rate counts trades only.',
+    fn: (trades, marks, hedges) => {
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      const closed = trades.filter((t) => t.status === 'CLOSED');
+      const open = trades.filter((t) => t.status === 'OPEN');
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const realized = closed.reduce((s, t) => s + (n(t.pnl_usd) ?? 0), 0);
+      let unrealized = 0;
+      let priced = 0;
+      open.forEach((t) => { const v = n(markBy.get(t.trade_id)?.unrealized_pnl_usd); if (v !== null) { unrealized += v; priced += 1; } });
+      const wins = closed.filter((t) => (n(t.pnl_usd) ?? 0) > 0).length;
+      const hClosed = hedges.filter((h) => h.status === 'CLOSED'), hOpen = hedges.filter((h) => h.status === 'OPEN');
+      const hRealized = hClosed.reduce((s, h) => s + (n(h.pnl_usd) ?? 0), 0);
+      let hUnreal = 0; hOpen.forEach((h) => { const v = n(markBy.get(h.leg_id)?.unrealized_pnl_usd); if (v !== null) hUnreal += v; });
+      const net = new Map(); hOpen.forEach((h) => net.set(h.hedge_id, (net.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (n(h.entry_price) ?? 0) * 100 * (n(h.qty) ?? 1)));
+      const hRisk = [...net.values()].reduce((s, v) => s + Math.max(v, 0), 0);
+      return [{
+        total_pnl: Math.round((realized + unrealized + hRealized + hUnreal) * 100) / 100,
+        realized_pnl: Math.round((realized + hRealized) * 100) / 100,
+        unrealized_pnl: Math.round((unrealized + hUnreal) * 100) / 100,
+        open_count: open.length,
+        priced_open: priced,
+        closed_count: closed.length,
+        wins,
+        win_rate: closed.length ? Math.round(wins / closed.length * 1000) / 10 : null,
+        capital_at_risk: open.reduce((s, t) => s + (n(t.cost_usd) ?? 0), 0) + hRisk,
+      }];
+    },
+  });
+
+  dash.calc('open_view', {
+    inputs: ['trades', 'marks', 'daytrades'],
+    title: 'Open trades at the latest bid',
+    description: 'Each open swing and day trade joined with its latest bid, P&L at that bid and days left to its planned exit. Day trades: stop -25%, target +40%, closed by about 15:40 ET.',
+    fn: (trades, marks, daytrades) => {
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const today = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+      const day = daytrades.filter((t) => t.status === 'OPEN').map((t) => {
+        const m = markBy.get(t.trade_id) || {};
+        return {
+          trade_id: t.trade_id, kind: 'day', lo: -25, hi: 40,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+          type: t.type,
+          cost_usd: n(t.cost_usd),
+          entry_price: n(t.entry_price),
+          bid: n(m.bid),
+          pnl_usd: n(m.unrealized_pnl_usd),
+          pnl_pct: n(m.unrealized_pnl_pct),
+          breakeven: n(t.breakeven),
+          est_prob_profit: n(t.est_prob_profit) === null ? null : Math.round(n(t.est_prob_profit) * 1000) / 10,
+          planned_exit_date: t.planned_exit_date,
+          days_to_exit: 0,
+          exit_text: 'Today ~15:40 ET',
+          catalyst: t.catalyst,
+          thesis: t.thesis,
+          price_note: m.status_note || 'no mark yet',
+        };
+      });
+      return day.concat(trades.filter((t) => t.status === 'OPEN').map((t) => {
+        const m = markBy.get(t.trade_id) || {};
+        const exit = new Date(t.planned_exit_date + 'T00:00:00Z');
+        return {
+          trade_id: t.trade_id, kind: 'swing', lo: -50, hi: 75,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+          type: t.type,
+          cost_usd: n(t.cost_usd),
+          entry_price: n(t.entry_price),
+          bid: n(m.bid),
+          pnl_usd: n(m.unrealized_pnl_usd),
+          pnl_pct: n(m.unrealized_pnl_pct),
+          breakeven: n(t.breakeven),
+          est_prob_profit: n(t.est_prob_profit) === null ? null : Math.round(n(t.est_prob_profit) * 1000) / 10,
+          planned_exit_date: t.planned_exit_date,
+          days_to_exit: Math.round((exit - today) / 86400000),
+          catalyst: t.catalyst,
+          thesis: t.thesis,
+          price_note: m.status_note || 'no mark yet',
+        };
+      }));
+    },
+  });
+
+  dash.calc('closed_view', {
+    inputs: ['trades'],
+    title: 'Closed trades',
+    description: 'Trades that have been closed, with their recorded exit and P&L.',
+    fn: (trades) => trades.filter((t) => t.status === 'CLOSED').map((t) => ({
+      trade_id: t.trade_id,
+      label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+      open_day: String(t.open_date).slice(0, 10),
+      close_date: String(t.close_date).slice(0, 10),
+      exit_reason: t.exit_reason,
+      entry_price: Number(t.entry_price),
+      exit_price: Number(t.exit_price),
+      pnl_usd: Number(t.pnl_usd),
+      pnl_pct: Number(t.pnl_pct),
+    })),
+  });
+
+  dash.calc('pnl_by_trade', {
+    inputs: ['trades', 'marks', 'daytrades'],
+    title: 'P&L by trade',
+    description: 'Realized P&L for closed swing and day trades, unrealized P&L at the latest bid for open swing trades.',
+    fn: (trades, marks, daytrades) => {
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const days = daytrades.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd))).map((t) => ({
+        trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'day', book: 'day', pnl_usd: Number(t.pnl_usd),
+      })).concat(daytrades.filter((t) => t.status === 'OPEN').map((t) => {
+        const raw = markBy.get(t.trade_id)?.unrealized_pnl_usd;
+        return { trade_id: t.trade_id, label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} (day)`, state: 'open', book: 'day',
+          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw) };
+      }));
+      return days.concat(trades.map((t) => {
+        const closed = t.status === 'CLOSED';
+        const raw = closed ? t.pnl_usd : markBy.get(t.trade_id)?.unrealized_pnl_usd;
+        return {
+          trade_id: t.trade_id,
+          label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'}`,
+          state: closed ? 'closed' : 'open',
+          pnl_usd: raw === undefined || raw === null || raw === '' ? null : Number(raw),
+        };
+      }).filter((r) => r.pnl_usd !== null && !isNaN(r.pnl_usd)));
+    },
+  });
+
+  window.ptb = {
+    money: (v) => v === null || v === undefined ? '—' : d3.format('+$,.2f')(v).replace('+$0.00', '$0.00'),
+    plain: (v) => v === null || v === undefined ? '—' : d3.format('$,.0f')(v),
+    tone: (el, v) => { el.classList.toggle('is-up', v > 0); el.classList.toggle('is-down', v < 0); },
+    row: (id) => { const s = dash.data(id); return s.status === 'ok' && s.data && s.data[0] ? s.data[0] : null; },
+  };
+</script>
+
+<script>
+  /* All / Day / Swing switch: which trades the P&L tiles and charts include. */
+  window.ptbScope = 'all';
+  try { const v = localStorage.getItem('ptb-scope'); if (['all', 'day', 'swing'].includes(v)) window.ptbScope = v; } catch (e) {}
+  const ptbN = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+  // A date-only close_date is a New York date; close_time_et (HH:MM) gives the time.
+  const ptbNY = (date, hm) => {
+    const d = String(date || '');
+    if (d.length > 10) return new Date(d);
+    const t = /^\d{1,2}:\d{2}$/.test(String(hm || '')) ? String(hm).padStart(5, '0') : '16:00';
+    for (const off of ['-05:00', '-04:00']) {
+      const x = new Date(`${d.slice(0, 10)}T${t}:00${off}`);
+      const h = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false }).format(x);
+      if (h.replace(/^24/, '00') === t) return x;
+    }
+    return new Date(`${d.slice(0, 10)}T${t}:00-05:00`);
+  };
+
+  dash.calc('scopes', {
+    inputs: ['trades', 'marks', 'hedges', 'daytrades'],
+    title: 'P&L by book',
+    description: 'Total, realized and open P&L, win rate and open positions for all trades, for day trades only, and for swing trades (with their hedges). Open day trades are not marked, so day-trade P&L is realized only.',
+    fn: (trades, marks, hedges, daytrades) => {
+      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
+      const sClosed = trades.filter((t) => t.status === 'CLOSED'), sOpen = trades.filter((t) => t.status === 'OPEN');
+      const hClosed = hedges.filter((h) => h.status === 'CLOSED'), hOpen = hedges.filter((h) => h.status === 'OPEN');
+      const dClosed = daytrades.filter((t) => t.status === 'CLOSED'), dOpen = daytrades.filter((t) => t.status === 'OPEN');
+      const sum = (rows, f) => rows.reduce((a, r) => a + (ptbN(f(r)) ?? 0), 0);
+      const net = new Map(); hOpen.forEach((h) => net.set(h.hedge_id, (net.get(h.hedge_id) || 0) + (h.side === 'short' ? -1 : 1) * (ptbN(h.entry_price) ?? 0) * 100 * (ptbN(h.qty) ?? 1)));
+      const swing = {
+        realized: sum(sClosed, (t) => t.pnl_usd) + sum(hClosed, (h) => h.pnl_usd),
+        unrealized: sum(sOpen, (t) => markBy.get(t.trade_id)?.unrealized_pnl_usd) + sum(hOpen, (h) => markBy.get(h.leg_id)?.unrealized_pnl_usd),
+        closed: sClosed, open: sOpen.length, risk: sum(sOpen, (t) => t.cost_usd) + [...net.values()].reduce((a, v) => a + Math.max(v, 0), 0),
+      };
+      const day = { realized: sum(dClosed, (t) => t.pnl_usd), unrealized: sum(dOpen, (t) => markBy.get(t.trade_id)?.unrealized_pnl_usd), closed: dClosed, open: dOpen.length, risk: sum(dOpen, (t) => t.cost_usd) };
+      const row = (scope, b) => {
+        const wins = b.closed.filter((t) => (ptbN(t.pnl_usd) ?? 0) > 0).length;
+        return { scope, total_pnl: Math.round((b.realized + b.unrealized) * 100) / 100, realized_pnl: Math.round(b.realized * 100) / 100,
+          unrealized_pnl: Math.round(b.unrealized * 100) / 100, closed_count: b.closed.length, wins,
+          win_rate: b.closed.length ? Math.round(wins / b.closed.length * 1000) / 10 : null, open_count: b.open, capital_at_risk: b.risk };
+      };
+      return [
+        row('all', { realized: swing.realized + day.realized, unrealized: swing.unrealized + day.unrealized, closed: swing.closed.concat(day.closed), open: swing.open + day.open, risk: swing.risk + day.risk }),
+        row('day', day), row('swing', swing),
+      ];
+    },
+  });
+
+  dash.calc('scope_series', {
+    inputs: ['history', 'daytrades'],
+    title: 'P&L over time by book',
+    description: 'Swing: pnl_history.csv snapshots where every open trade was priced. Day: cumulative realized day-trade P&L at each close. All: the two added at every point.',
+    fn: (history, daytrades) => {
+      const swing = history.filter((r) => ptbN(r.priced_open) >= ptbN(r.open_count) && ptbN(r.total_pnl) !== null)
+        .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) })).filter((p) => !isNaN(p.t)).sort((a, b) => a.t - b.t);
+      const closes = daytrades.filter((t) => t.status === 'CLOSED' && ptbN(t.pnl_usd) !== null)
+        .map((t) => ({ t: ptbNY(t.close_date, t.close_time_et), p: Number(t.pnl_usd) })).filter((c) => !isNaN(c.t)).sort((a, b) => a.t - b.t);
+      let cum = 0; const day = [];
+      const first = daytrades.map((t) => ptbNY(t.open_date, t.open_time_et)).filter((d) => !isNaN(d)).sort((a, b) => a - b)[0];
+      if (first && closes.length) day.push({ t: first, v: 0 });
+      closes.forEach((c) => { cum += c.p; day.push({ t: c.t, v: Math.round(cum * 100) / 100 }); });
+      const at = (arr, t) => { let v = 0; for (const p of arr) { if (p.t <= t) v = p.v; else break; } return v; };
+      const times = [...new Set(swing.concat(day).map((p) => +p.t))].sort((a, b) => a - b).map((x) => new Date(x));
+      const all = times.map((t) => ({ t, v: Math.round((at(swing, t) + at(day, t)) * 100) / 100 }));
+      const out = (scope, arr) => arr.map((p) => ({ scope, as_of: p.t.toISOString(), total_pnl: p.v }));
+      return out('all', all).concat(out('day', day), out('swing', swing));
+    },
+  });
+
+  ptb.srow = (scope) => {
+    const s = dash.data('scopes');
+    if (s.status !== 'ok' || !Array.isArray(s.data)) return null;
+    return s.data.find((r) => r.scope === (scope || window.ptbScope)) || null;
+  };
+
+  (() => {
+    const names = ['total', 'lede-total', 'realized', 'lede-realized', 'lede-unrealized', 'closed-count', 'open-count', 'at-risk', 'winrate', 'pnl-history', 'pnl-chart'];
+    const mark = () => document.querySelectorAll('#pnl-scope button').forEach((b) => {
+      const on = b.dataset.scope === window.ptbScope; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#pnl-scope button').forEach((b) => b.addEventListener('click', () => {
+      window.ptbScope = b.dataset.scope; mark();
+      try { localStorage.setItem('ptb-scope', window.ptbScope); } catch (e) {}
+      names.forEach((n) => dash.draw(n));
+    }));
+    mark();
+  })();
+</script>
+
+<script>
+  const moneyDraw = (field, toned) => (el) => {
+    const r = ptb.srow();
+    el.classList.remove('dash-skeleton');
+    el.textContent = r ? ptb.money(r[field]) : '—';
+    if (toned) ptb.tone(el, r ? r[field] : 0);
+  };
+  dash.draw('total', moneyDraw('total_pnl', true));
+  dash.draw('lede-total', moneyDraw('total_pnl', true));
+  dash.draw('realized', moneyDraw('realized_pnl', true));
+  dash.draw('lede-realized', moneyDraw('realized_pnl', false));
+  dash.draw('lede-unrealized', moneyDraw('unrealized_pnl', false));
+  dash.draw('closed-count', (el) => { const r = ptb.srow(); el.textContent = r ? String(r.closed_count) : '—'; });
+  dash.draw('open-count', (el) => { const r = ptb.srow(); el.textContent = r ? String(r.open_count) : '—'; });
+  dash.draw('at-risk', (el) => { const r = ptb.srow(); el.textContent = r ? ptb.plain(r.capital_at_risk) : '—'; });
+  dash.draw('winrate', (el) => {
+    const r = ptb.srow();
+    el.textContent = !r ? '—' : (r.win_rate === null ? 'n/a' : `${r.win_rate}%`);
+  });
+  dash.draw('asof', (el) => {
+    const s = dash.data('marks');
+    const v = s.status === 'ok' && s.data[0] ? s.data[0].as_of : null;
+    if (!v) { el.textContent = '—'; return; }
+    const d = new Date(v);
+    el.textContent = isNaN(d) ? v : d3.timeFormat('%a %-d %b, %H:%M')(d);
+  });
+  dash.onData(() => {
+    const s = dash.data('closed_view');
+    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
+    document.querySelectorAll('#closed-table').forEach((el) => { el.hidden = !has; });
+    document.querySelectorAll('#closed-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
+  });
+</script>
+
+<script>
+  dash.draw('closed-rows', (tbody) => {
+    const s = dash.data('closed_view');
+    const rows = s.status === 'ok' && s.data ? s.data : [];
+    tbody.replaceChildren();
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.trade_id);
+      const cells = [
+        [r.label, ''], [r.open_day, ''], [r.close_date, ''], [r.exit_reason, ''],
+        [d3.format('$.2f')(r.entry_price), 'num'], [d3.format('$.2f')(r.exit_price), 'num'],
+        [ptb.money(r.pnl_usd), 'num tone'], [d3.format('+.1f')(r.pnl_pct) + '%', 'num tone'],
+      ];
+      cells.forEach(([text, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls.includes('num')) td.className = 'num';
+        if (cls.includes('tone')) ptb.tone(td, r.pnl_usd);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+</script>
+
+<script>
+  dash.draw('open-cards', (wrap) => {
+    const s = dash.data('open_view');
+    wrap.replaceChildren();
+    if (s.status !== 'ok') { wrap.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    if (!s.data.length) {
+      const e = document.createElement('div');
+      e.className = 'ptb-empty';
+      e.textContent = 'No open trades right now. New picks are added by the weekday run when one passes every rule.';
+      wrap.appendChild(e);
+      return;
+    }
+    const mk = (tag, cls, text, field, id) => {
+      const el = document.createElement(tag);
+      if (cls) el.className = cls;
+      if (text !== undefined) el.textContent = text;
+      if (field) { el.dataset.source = 'open_view'; el.dataset.field = field; el.dataset.where = 'trade_id=' + encodeURIComponent(id); }
+      return el;
+    };
+    s.data.forEach((t) => {
+      const card = mk('article', 'ptb-card');
+      card.id = 'trade-' + t.trade_id;
+      const top = mk('div', 'ptb-card-top');
+      top.append(mk('span', 'ptb-contract', t.label, 'label', t.trade_id));
+      const side = mk('span', 'ptb-side', (t.type === 'call' ? 'Call · up' : 'Put · down') + (t.kind === 'day' ? ' · day trade' : ''));
+      side.style.color = t.type === 'call' ? 'var(--color-ok)' : 'var(--color-bad)';
+      top.append(side);
+      card.append(top);
+
+      const pnl = mk('div', 'ptb-pnl');
+      if (t.pnl_usd === null) {
+        pnl.textContent = t.price_note === 'no mark yet' ? 'Waiting for the next price check' : 'Price unavailable';
+        pnl.style.fontSize = 'var(--cds-font-size-body)';
+      } else {
+        const a = mk('span', '', ptb.money(t.pnl_usd), 'pnl_usd', t.trade_id);
+        const b = mk('span', 'ptb-sub', ` (${d3.format('+.1f')(t.pnl_pct)}%)`, 'pnl_pct', t.trade_id);
+        ptb.tone(a, t.pnl_usd);
+        pnl.append(a, b);
+      }
+      card.append(pnl);
+
+      // stop (-50%) .. target (+75%, Henry 2026-11-23) range
+      const range = mk('div', 'ptb-range');
+      const bar = mk('div', 'ptb-range-bar');
+      bar.setAttribute('role', 'img');
+      const lo = t.lo, hi = t.hi;
+      const pos = (v) => `${Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))}%`;
+      const zero = mk('div', 'ptb-range-zero');
+      zero.style.left = pos(0);
+      bar.append(zero);
+      if (t.pnl_pct !== null) {
+        const dot = mk('div', 'ptb-range-dot');
+        dot.style.left = pos(t.pnl_pct);
+        dot.style.background = t.pnl_pct >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+        bar.append(dot);
+        bar.setAttribute('aria-label', `${d3.format('+.1f')(t.pnl_pct)}% on a scale from the −${-lo}% stop to the +${hi}% target`);
+      }
+      const ends = mk('div', 'ptb-range-ends');
+      ends.append(mk('span', '', `Stop −${-lo}%`), mk('span', '', 'Entry'), mk('span', '', `Target +${hi}%`));
+      range.append(bar, ends);
+      card.append(range);
+
+      const kv = mk('div', 'ptb-kv');
+      const pair = (k, v, field) => { const d = mk('div'); d.append(mk('span', '', k), mk('b', '', v, field, t.trade_id)); return d; };
+      kv.append(
+        pair('Paid', d3.format('$.2f')(t.entry_price), 'entry_price'),
+        pair('Bid now', t.bid === null ? '—' : d3.format('$.2f')(t.bid), 'bid'),
+        pair('Cost', ptb.plain(t.cost_usd), 'cost_usd'),
+        pair('Breakeven', d3.format('$,.2f')(t.breakeven), 'breakeven'),
+        pair('Est. win odds', t.est_prob_profit === null ? '—' : `${t.est_prob_profit}%`, 'est_prob_profit'),
+        pair('Exit by', t.exit_text || `${t.planned_exit_date.slice(5)} (${t.days_to_exit}d)`, 'planned_exit_date'),
+      );
+      card.append(kv);
+      card.append(mk('p', 'ptb-catalyst', 'Catalyst: ' + (t.catalyst || '—')));
+      card.append(mk('p', 'ptb-thesis', t.thesis || ''));
+      wrap.append(card);
+    });
+  });
+</script>
+
+<script>
+  dash.draw('pnl-chart', (box) => {
+    const s = dash.data('pnl_by_trade');
+    box.replaceChildren();
+    if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    const sc = window.ptbScope || 'all';
+    const rows = s.data.filter((r) => sc === 'all' || (sc === 'day' ? r.book === 'day' : r.book !== 'day')).sort((a, b) => b.pnl_usd - a.pnl_usd);
+    if (!rows.length) { box.textContent = sc === 'day' ? 'No closed day trades yet.' : 'No priced trades yet.'; return; }
+    const W = Math.max(280, box.clientWidth || 600);
+    const rowH = 30;
+    const H = rows.length * rowH + 28;
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', 'Profit or loss in dollars for each trade');
+    // measure the widest label
+    const probe = svg.append('text').text(rows.reduce((a, r) => (r.label.length > a.length ? r.label : a), ''));
+    const labW = (probe.node().getComputedTextLength() || 90) + 10;
+    probe.remove();
+    const valPad = 70;
+    const ext = d3.max(rows, (r) => Math.abs(r.pnl_usd)) || 1;
+    const x = d3.scaleLinear().domain([-ext, ext]).nice().range([labW + valPad, W - valPad]);
+    const y = d3.scaleBand().domain(rows.map((r) => r.trade_id)).range([4, H - 24]).padding(0.3);
+    svg.append('g').attr('transform', `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 140))).tickFormat(d3.format('$,.0f')))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', 'var(--cds-chart-grid)').attr('y2', -(H - 26)); });
+    svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', H - 22).style('stroke', 'var(--cds-chart-reference)');
+    const tip = d3.select(box).append('div').attr('class', 'ptb-tip').style('opacity', 0);
+    const g = svg.selectAll('g.bar').data(rows).join('g').attr('class', 'bar');
+    g.append('text').attr('x', 0).attr('y', (r) => y(r.trade_id) + y.bandwidth() / 2).attr('dy', '0.35em').text((r) => r.label + (r.state === 'open' ? '' : ' ✓'));
+    g.append('rect')
+      .attr('x', (r) => Math.min(x(0), x(r.pnl_usd))).attr('y', (r) => y(r.trade_id))
+      .attr('width', (r) => Math.max(1, Math.abs(x(r.pnl_usd) - x(0)))).attr('height', y.bandwidth()).attr('rx', 3)
+      .style('fill', (r) => (r.pnl_usd >= 0 ? 'var(--color-ok)' : 'var(--color-bad)'))
+      .style('opacity', (r) => (r.state === 'open' ? 0.75 : 1));
+    g.append('text')
+      .attr('x', (r) => (r.pnl_usd >= 0 ? x(r.pnl_usd) + 6 : x(r.pnl_usd) - 6))
+      .attr('text-anchor', (r) => (r.pnl_usd >= 0 ? 'start' : 'end'))
+      .attr('y', (r) => y(r.trade_id) + y.bandwidth() / 2).attr('dy', '0.35em')
+      .text((r) => ptb.money(r.pnl_usd));
+    g.on('pointerenter pointermove', (ev, r) => {
+      const [mx, my] = d3.pointer(ev, box);
+      tip.style('opacity', 1).text(`${r.label} · ${r.state === 'open' ? 'open, at bid' : r.state === 'day' ? 'day trade, closed' : 'closed'} · ${ptb.money(r.pnl_usd)}`)
+        .style('left', Math.min(mx + 12, box.clientWidth - 220) + 'px').style('top', (my + 12) + 'px');
+    }).on('pointerleave', () => tip.style('opacity', 0));
+  });
+</script>
+
+<script>
+  dash.draw('pnl-history', (box) => {
+    const s = dash.data('scope_series');
+    box.replaceChildren();
+    if (s.status !== 'ok') { box.textContent = s.status === 'error' ? 'Failed to load' : '—'; return; }
+    const sc = window.ptbScope || 'all';
+    const pts = s.data.filter((r) => r.scope === sc)
+      .map((r) => ({ t: new Date(r.as_of), v: Number(r.total_pnl) }))
+      .filter((p) => !isNaN(p.t) && !isNaN(p.v)).sort((a, b) => a.t - b.t);
+    if (!pts.length) { box.textContent = 'No snapshots yet.'; return; }
+    const W = Math.max(280, box.clientWidth || 600);
+    const H = 220;
+    const m = { t: 16, r: 64, b: 26, l: 8 };
+    const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`)
+      .attr('role', 'img').attr('aria-label', `${sc === 'day' ? 'Day-trade' : sc === 'swing' ? 'Swing' : 'Total'} P&L over time, latest ${ptb.money(pts[pts.length - 1].v)}`);
+    const lo = Math.min(0, d3.min(pts, (p) => p.v));
+    const hi = Math.max(0, d3.max(pts, (p) => p.v));
+    const pad = Math.max(10, (hi - lo) * 0.12);
+    const y = d3.scaleLinear().domain([lo - pad, hi + pad]).nice().range([H - m.b, m.t]);
+    const yTicks = y.ticks(4);
+    const probe = svg.append('text').text(d3.format('$,.0f')(yTicks.reduce((a, b) => (String(Math.round(b)).length > String(Math.round(a)).length ? b : a), 0)));
+    m.l = (probe.node().getComputedTextLength() || 40) + 12;
+    probe.remove();
+    const t0 = pts[0].t, t1 = pts.length > 1 ? pts[pts.length - 1].t : new Date(+pts[0].t + 86400000);
+    const x = d3.scaleTime().domain([t0, t1]).range([m.l, W - m.r]);
+    svg.append('g').selectAll('line').data(yTicks).join('line')
+      .attr('x1', m.l).attr('x2', W - m.r).attr('y1', (d) => y(d)).attr('y2', (d) => y(d)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yTicks).join('text')
+      .attr('x', m.l - 8).attr('y', (d) => y(d)).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d3.format('$,.0f')(d));
+    const days = (t1 - t0) / 86400000;
+    const xt = x.ticks(days < 10 ? d3.timeDay.every(1) : Math.max(2, Math.floor(W / 120)));
+    svg.append('g').selectAll('text').data(xt).join('text')
+      .attr('x', (d) => x(d)).attr('y', H - 6).attr('text-anchor', 'middle').text((d) => d3.timeFormat('%-d %b')(d));
+    const uid = 'ptbh' + Math.random().toString(36).slice(2, 8);
+    const defs = svg.append('defs');
+    defs.append('clipPath').attr('id', uid + 'up').append('rect').attr('x', 0).attr('y', 0).attr('width', W).attr('height', y(0));
+    defs.append('clipPath').attr('id', uid + 'dn').append('rect').attr('x', 0).attr('y', y(0)).attr('width', W).attr('height', H - y(0));
+    const area = d3.area().x((p) => x(p.t)).y0(y(0)).y1((p) => y(p.v));
+    const line = d3.line().x((p) => x(p.t)).y((p) => y(p.v));
+    [['up', 'var(--color-ok)'], ['dn', 'var(--color-bad)']].forEach(([k, c]) => {
+      const g = svg.append('g').attr('clip-path', `url(#${uid}${k})`);
+      g.append('path').datum(pts).attr('d', area).style('fill', c).style('opacity', 0.18);
+      g.append('path').datum(pts).attr('d', line).style('fill', 'none').style('stroke', c).style('stroke-width', 2.5);
+    });
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0))
+      .style('stroke', 'var(--cds-chart-reference)').style('stroke-dasharray', '3 3');
+    svg.selectAll('circle.pt').data(pts).join('circle').attr('class', 'pt')
+      .attr('cx', (p) => x(p.t)).attr('cy', (p) => y(p.v)).attr('r', (p, i) => (i === pts.length - 1 ? 5 : 3))
+      .style('fill', (p) => (p.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)')).style('stroke', '#000').style('stroke-width', 1.5);
+    const last = pts[pts.length - 1];
+    svg.append('text').attr('x', x(last.t) + 9).attr('y', y(last.v)).attr('dy', '0.35em')
+      .style('fill', last.v >= 0 ? 'var(--color-ok)' : 'var(--color-bad)').style('font-weight', 600)
+      .text(ptb.money(last.v));
+    const tip = d3.select(box).append('div').attr('class', 'ptb-tip').style('opacity', 0);
+    const fmt = d3.timeFormat('%a %-d %b, %H:%M');
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - m.b)
+      .style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [px] = d3.pointer(ev);
+        const t = x.invert(px);
+        const p = pts.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
+        const [bx, by] = d3.pointer(ev, box);
+        tip.style('opacity', 1).text(`${fmt(p.t)} · ${ptb.money(p.v)}`)
+          .style('left', Math.min(bx + 12, box.clientWidth - 200) + 'px').style('top', (by + 12) + 'px');
+      })
+      .on('pointerleave', () => tip.style('opacity', 0));
+  });
+</script>
+
+<script>
+  dash.calc('daytrade_view', {
+    inputs: ['daytrades', 'marks'],
+    title: 'Day trades',
+    description: 'Every same-day paper trade from daytrades.csv, newest first; open ones at the latest bid.',
+    fn: (rows, marks) => rows.map((t) => {
+      const closed = t.status === 'CLOSED';
+      const m = closed ? null : marks.find((x) => x.trade_id === t.trade_id);
+      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+      return {
+        trade_id: t.trade_id,
+        label: `${t.ticker} ${Number(t.strike)}${t.type === 'call' ? 'C' : 'P'} ${t.expiry}`,
+        day: String(t.open_date).slice(0, 10),
+        times: `${t.open_time_et || '?'} → ${closed ? (t.close_time_et || '?') : 'open'}`,
+        state: closed ? (t.exit_reason || 'closed') : 'OPEN',
+        entry_price: n(t.entry_price),
+        exit_price: closed ? n(t.exit_price) : null,
+        pnl_usd: closed ? n(t.pnl_usd) : n(m?.unrealized_pnl_usd),
+        pnl_pct: closed ? n(t.pnl_pct) : n(m?.unrealized_pnl_pct),
+      };
+    }).sort((a, b) => String(b.trade_id).localeCompare(String(a.trade_id))),
+  });
+  dash.calc('daytrade_summary', {
+    inputs: ['daytrades'],
+    title: 'Day-trade totals',
+    description: 'Closed day trades: count, win rate and total realized P&L.',
+    fn: (rows) => {
+      const closed = rows.filter((t) => t.status === 'CLOSED' && t.pnl_usd !== '' && !isNaN(Number(t.pnl_usd)));
+      const pnl = closed.reduce((a, t) => a + Number(t.pnl_usd), 0);
+      const wins = closed.filter((t) => Number(t.pnl_usd) > 0).length;
+      return [{ closed: closed.length, open: rows.filter((t) => t.status === 'OPEN').length,
+                win_rate: closed.length ? Math.round(100 * wins / closed.length) : null,
+                total_pnl: Math.round(pnl * 100) / 100 }];
+    },
+  });
+  dash.onData(() => {
+    const s = dash.data('daytrade_view');
+    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
+    document.querySelectorAll('#dt-table').forEach((el) => { el.hidden = !has; });
+    document.querySelectorAll('#dt-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
+  });
+  dash.draw('dt-summary', (el) => {
+    const r = ptb.row('daytrade_summary');
+    if (!r) { el.textContent = ''; return; }
+    el.replaceChildren();
+    const pnl = document.createElement('span');
+    pnl.textContent = ptb.money(r.total_pnl);
+    ptb.tone(pnl, r.total_pnl);
+    el.append(`${r.closed} closed, ${r.open} open, win rate ${r.win_rate === null ? 'n/a' : r.win_rate + '%'}, day-trade P&L `, pnl);
+  });
+  dash.draw('dt-rows', (tbody) => {
+    const s = dash.data('daytrade_view');
+    const rows = s.status === 'ok' && s.data ? s.data : [];
+    tbody.replaceChildren();
+    const f2 = (v) => v === null ? '—' : d3.format('$.2f')(v);
+    rows.forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.trade_id);
+      [[r.label, ''], [r.day, ''], [r.times, ''], [r.state, ''],
+       [f2(r.entry_price), 'num'], [f2(r.exit_price), 'num'],
+       [r.pnl_usd === null ? '—' : ptb.money(r.pnl_usd), 'num tone'],
+       [r.pnl_pct === null ? '—' : d3.format('+.1f')(r.pnl_pct) + '%', 'num tone']].forEach(([text, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = text;
+        if (cls.includes('num')) td.className = 'num';
+        if (cls.includes('tone') && r.pnl_usd !== null) ptb.tone(td, r.pnl_usd);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  });
+</script>
+
+<p class="site-foot">Paper trading only: no real money, no broker. Data from the trade log in this repository, updated by every run that opens, closes or prices a trade (about every 30 minutes in market hours). Page last read the data at <span id="site-loaded">—</span>; it re-reads every 2 minutes.</p>
+</div>
+</body>
+</html>

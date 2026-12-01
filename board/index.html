@@ -245,50 +245,9 @@
     <div class="ptb-cards" data-draw="open-cards" data-source="open_view"></div>
   </section>
 
-  <section class="ptb-section" id="closed-trades">
-    <h2 class="ptb-h2">Closed trades</h2>
-    <div class="ptb-empty" id="closed-empty" hidden>No closed trades yet. A trade closes when it hits its target, its stop, its planned exit date, or one day before expiry.</div>
-    <div class="ptb-table-wrap">
-      <table class="ptb-table" id="closed-table" hidden data-source="closed_view" data-row-key="trade_id" aria-label="Closed trades">
-        <thead><tr>
-          <th data-field="label">Contract</th>
-          <th data-field="open_day">Opened</th>
-          <th data-field="close_date">Closed</th>
-          <th data-field="exit_reason">Reason</th>
-          <th class="num" data-field="entry_price">Entry</th>
-          <th class="num" data-field="exit_price">Exit</th>
-          <th class="num" data-field="pnl_usd">P&amp;L</th>
-          <th class="num" data-field="pnl_pct">P&amp;L %</th>
-        </tr></thead>
-        <tbody data-draw="closed-rows"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="ptb-section" id="hedges">
-    <h2 class="ptb-h2">Hedges</h2>
-    <p class="ptb-note">Placed by the hedger in the DAILY run, without approval, inside the desk's hedger rules: defined risk only, never a naked short. One row per leg; long legs are marked at the bid, short legs at the ask.</p>
-    <div class="ptb-empty" id="hedges-empty" hidden>No hedges yet. The hedger checks the book every DAILY run and acts only when protection is worth its cost.</div>
-    <div class="ptb-table-wrap">
-      <table class="ptb-table" id="hedges-table" hidden data-source="hedge_view" data-row-key="leg_id" aria-label="Hedge legs">
-        <thead><tr>
-          <th data-field="hedge_id">Hedge</th>
-          <th data-field="parent_id">Protects</th>
-          <th data-field="technique">Technique</th>
-          <th data-field="leg">Leg</th>
-          <th class="num" data-field="entry_price">Entry</th>
-          <th class="num" data-field="now_price">Now / exit</th>
-          <th class="num" data-field="pnl_usd">P&amp;L</th>
-          <th data-field="state">Status</th>
-        </tr></thead>
-        <tbody data-draw="hedge-rows"></tbody>
-      </table>
-    </div>
-  </section>
-
   <section class="ptb-section" id="day-trades">
     <h2 class="ptb-h2">Day trades</h2>
-    <p class="ptb-note">The desk trades day trades only since Dec 1. Opened and closed the same day: at most 9 a day, $2,000 combined, picked at about 11:08 and 12:23 New York time. Exits are checked about every 30 minutes until about 15:40, not continuously. Kept separate from the totals above.</p>
+    <p class="ptb-note">The desk trades day trades only since Dec 1. Opened and closed the same day: at most 9 a day, $2,000 combined, picked at about 11:08 and 12:23 New York time. Exits are checked about every 30 minutes until about 15:40, not continuously. Use the switch at the top to see day-trade P&amp;L on its own.</p>
     <p class="ptb-note" data-draw="dt-summary" data-source="daytrade_summary"></p>
     <div class="ptb-empty" id="dt-empty" hidden>No day trades yet. The weekday run opens one only when it finds a catalyst dated that day.</div>
     <div class="ptb-table-wrap">
@@ -307,6 +266,27 @@
       </table>
     </div>
   </section>
+
+  <section class="ptb-section" id="closed-trades">
+    <h2 class="ptb-h2">Closed swing trades</h2>
+    <div class="ptb-empty" id="closed-empty" hidden>No closed trades yet. A trade closes when it hits its target, its stop, its planned exit date, or one day before expiry.</div>
+    <div class="ptb-table-wrap">
+      <table class="ptb-table" id="closed-table" hidden data-source="closed_view" data-row-key="trade_id" aria-label="Closed trades">
+        <thead><tr>
+          <th data-field="label">Contract</th>
+          <th data-field="open_day">Opened</th>
+          <th data-field="close_date">Closed</th>
+          <th data-field="exit_reason">Reason</th>
+          <th class="num" data-field="entry_price">Entry</th>
+          <th class="num" data-field="exit_price">Exit</th>
+          <th class="num" data-field="pnl_usd">P&amp;L</th>
+          <th class="num" data-field="pnl_pct">P&amp;L %</th>
+        </tr></thead>
+        <tbody data-draw="closed-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
 
   <details class="ptb-foot" id="notes">
     <summary>How these numbers are made</summary>
@@ -952,53 +932,7 @@
 </script>
 
 
-<script>
-  dash.calc('hedge_view', {
-    inputs: ['hedges', 'marks'],
-    title: 'Hedge legs',
-    description: 'Every hedge leg from hedges.csv with its latest quote (long at the bid, short at the ask) or its exit.',
-    fn: (hedges, marks) => {
-      const n = (v) => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
-      const markBy = new Map(marks.map((m) => [m.trade_id, m]));
-      return hedges.map((h) => {
-        const open = h.status === 'OPEN', m = markBy.get(h.leg_id), short = h.side === 'short';
-        return {
-          leg_id: h.leg_id, hedge_id: h.hedge_id, parent_id: h.parent_id, technique: h.technique,
-          leg: `${short ? 'Short' : 'Long'} ${h.ticker} ${Number(h.strike)}${h.type === 'call' ? 'C' : 'P'} ${h.expiry}`,
-          entry_price: n(h.entry_price),
-          now_price: open ? n(short ? m?.ask : m?.bid) : n(h.exit_price),
-          pnl_usd: open ? n(m?.unrealized_pnl_usd) : n(h.pnl_usd),
-          state: open ? 'OPEN' : (h.exit_reason || 'closed'),
-        };
-      }).sort((a, b) => String(b.leg_id).localeCompare(String(a.leg_id)));
-    },
-  });
-  dash.onData(() => {
-    const s = dash.data('hedge_view');
-    const has = s.status === 'ok' && Array.isArray(s.data) && s.data.length > 0;
-    document.querySelectorAll('#hedges-table').forEach((el) => { el.hidden = !has; });
-    document.querySelectorAll('#hedges-empty').forEach((el) => { el.hidden = !(s.status === 'ok' && !has); });
-  });
-  dash.draw('hedge-rows', (tbody) => {
-    const s = dash.data('hedge_view');
-    const rows = s.status === 'ok' && s.data ? s.data : [];
-    tbody.replaceChildren();
-    const f2 = (v) => v === null || v === undefined ? '—' : d3.format('$.2f')(v);
-    rows.forEach((r) => {
-      const tr = document.createElement('tr');
-      tr.dataset.key = encodeURIComponent(r.leg_id);
-      [[r.hedge_id, ''], [r.parent_id, ''], [r.technique, ''], [r.leg, ''], [f2(r.entry_price), 'num'], [f2(r.now_price), 'num'],
-       [r.pnl_usd === null || r.pnl_usd === undefined ? '—' : ptb.money(r.pnl_usd), 'num tone'], [r.state, '']].forEach(([text, cls]) => {
-        const td = document.createElement('td');
-        td.textContent = text;
-        if (cls.includes('num')) td.className = 'num';
-        if (cls.includes('tone') && r.pnl_usd !== null && r.pnl_usd !== undefined) ptb.tone(td, r.pnl_usd);
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
-    });
-  });
-</script>
+
 
 <script>
   /* Views: the board and the trading office. A script outside drawings only sets hidden, class and aria. */

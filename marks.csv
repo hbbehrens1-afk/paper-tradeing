@@ -1,3 +1,2 @@
 trade_id,as_of,bid,ask,underlying,unrealized_pnl_usd,unrealized_pnl_pct,status_note
-D-2026-12-02-01,2026-12-02T15:46:44Z,2.83,2.89,150.73,41.0,16.94,day trade
-D-2026-12-02-02,2026-12-02T15:46:44Z,2.72,2.78,59.35,60.0,28.3,day trade
+D-2026-12-02-02,2026-12-02T16:46:54Z,2.45,2.52,59.96,33.0,15.57,day trade

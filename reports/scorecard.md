@@ -1,6 +1,6 @@
 # Scorecard
 
-Updated 2026-12-03 15:30 UTC by scorecard.py. Paper trading only.
+Updated 2026-12-03 17:16 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|

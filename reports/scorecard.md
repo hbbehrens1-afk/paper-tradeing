@@ -1,13 +1,13 @@
 # Scorecard
 
-Updated 2026-12-04 15:23 UTC by scorecard.py. Paper trading only.
+Updated 2026-12-04 17:16 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|
 | Swing | 8 | 38% | +$124.67 | −$163.00 | 0.76 | −$55.12 | −$441.00 | −$56.78 |
-| Day | 12 | 50% | +$115.50 | −$50.33 | 2.29 | +$32.58 | +$391.00 | +$0.00 |
+| Day | 14 | 43% | +$115.50 | −$53.75 | 2.15 | +$18.79 | +$263.00 | +$0.00 |
 | Hedges | 0 | — | — | — | — | — | +$0.00 | +$0.00 |
-| All | 20 | 45% | +$118.56 | −$101.55 | 1.17 | −$2.50 | −$50.00 | −$56.78 |
+| All | 22 | 41% | +$118.56 | −$95.77 | 1.24 | −$8.09 | −$178.00 | −$56.78 |
 
 - Open swing P&L at the last mark: +$0.00 (marks.csv)
 - Book equity: $9950.00 on a $10000 paper book; peak $10180.00
@@ -18,5 +18,5 @@ Updated 2026-12-04 15:23 UTC by scorecard.py. Paper trading only.
 
 - Open swing positions: 0 of 5
 - Open hedge structures: 0 (net debit $0.00, counted in premium at risk)
-- Premium at risk: $366.00 of $2000 (room $1634.00)
+- Premium at risk: $0.00 of $2000 (room $2000.00)
 - Max risk per trade: $350 (3.5% of the book; the $350 cap is the ceiling)

@@ -1,6 +1,6 @@
 # Scorecard
 
-Updated 2026-12-04 20:37 UTC by scorecard.py. Paper trading only.
+Updated 2026-12-07 15:24 UTC by scorecard.py. Paper trading only.
 
 | Book | Closed | Win rate | Avg win | Avg loss | Win/loss | Expectancy | Total P&L | Same $ in SPY |
 |---|---|---|---|---|---|---|---|---|
@@ -11,7 +11,7 @@ Updated 2026-12-04 20:37 UTC by scorecard.py. Paper trading only.
 
 - Open swing P&L at the last mark: +$0.00 (marks.csv)
 - Book equity: $9853.00 on a $10000 paper book; peak $10180.00
-- Max drawdown: 3.4%; current drawdown: 3.2%
+- Max drawdown: 3.5%; current drawdown: 3.2%
 - Kill switch: not triggered (limit 15%)
 
 ## Book limits

@@ -1,0 +1,375 @@
+{
+ "window": [
+  "2016-01-01",
+  "2020-12-31"
+ ],
+ "rules": "rules/rules_v3.json (v3, pre-registered 2026-12-11)",
+ "model_note": "modeled option prices, not fills",
+ "signal_events": {
+  "call": 925,
+  "put": 762
+ },
+ "all": {
+  "trades": 39,
+  "win_rate": 0.436,
+  "avg_win": 23.39,
+  "avg_loss": -64.67,
+  "expectancy": -26.28,
+  "total": -1025.0,
+  "avg_est_prob_profit": 0.391
+ },
+ "by_side": {
+  "call": {
+   "trades": 11,
+   "win_rate": 0.455,
+   "avg_win": 35.06,
+   "avg_loss": -56.98,
+   "expectancy": -15.14,
+   "total": -166.57,
+   "avg_est_prob_profit": 0.366
+  },
+  "put": {
+   "trades": 28,
+   "win_rate": 0.429,
+   "avg_win": 18.53,
+   "avg_loss": -67.55,
+   "expectancy": -30.66,
+   "total": -858.43,
+   "avg_est_prob_profit": 0.4
+  }
+ },
+ "blocked": {
+  "ticker already open": 43,
+  "risk: group/direction": 5,
+  "risk: max open": 32,
+  "no strike with |delta| 0.40-0.60 under $350": 1,
+  "risk: drawdown kill switch": 1567
+ },
+ "kill_switch": "2016-04-29",
+ "max_drawdown_usd": 1032.79,
+ "max_drawdown_pct": 0.1033,
+ "open_at_data_end": 0,
+ "by_exit": {
+  "signal": {
+   "trades": 29,
+   "win_rate": 0.586,
+   "avg_win": 23.39,
+   "avg_loss": -41.76,
+   "expectancy": -3.57,
+   "total": -103.51,
+   "avg_est_prob_profit": 0.389
+  },
+  "time": {
+   "trades": 10,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -92.15,
+   "expectancy": -92.15,
+   "total": -921.49,
+   "avg_est_prob_profit": 0.397
+  }
+ },
+ "by_group": {
+  "us_equity call": {
+   "trades": 2,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -139.81,
+   "expectancy": -139.81,
+   "total": -279.61,
+   "avg_est_prob_profit": 0.37
+  },
+  "us_equity put": {
+   "trades": 7,
+   "win_rate": 0.143,
+   "avg_win": 4.54,
+   "avg_loss": -99.4,
+   "expectancy": -84.55,
+   "total": -591.87,
+   "avg_est_prob_profit": 0.4
+  },
+  "us_sector call": {
+   "trades": 3,
+   "win_rate": 0.333,
+   "avg_win": 3.79,
+   "avg_loss": -9.38,
+   "expectancy": -4.99,
+   "total": -14.97,
+   "avg_est_prob_profit": 0.361
+  },
+  "us_sector put": {
+   "trades": 3,
+   "win_rate": 0.333,
+   "avg_win": 14.99,
+   "avg_loss": -47.47,
+   "expectancy": -26.65,
+   "total": -79.94,
+   "avg_est_prob_profit": 0.398
+  },
+  "metals call": {
+   "trades": 2,
+   "win_rate": 1.0,
+   "avg_win": 75.1,
+   "avg_loss": null,
+   "expectancy": 75.1,
+   "total": 150.21,
+   "avg_est_prob_profit": 0.368
+  },
+  "metals put": {
+   "trades": 5,
+   "win_rate": 0.4,
+   "avg_win": 25.46,
+   "avg_loss": -67.13,
+   "expectancy": -30.09,
+   "total": -150.46,
+   "avg_est_prob_profit": 0.4
+  },
+  "oil put": {
+   "trades": 2,
+   "win_rate": 0.5,
+   "avg_win": 1.06,
+   "avg_loss": -45.51,
+   "expectancy": -22.22,
+   "total": -44.45,
+   "avg_est_prob_profit": 0.4
+  },
+  "rates call": {
+   "trades": 2,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -21.75,
+   "expectancy": -21.75,
+   "total": -43.5,
+   "avg_est_prob_profit": 0.368
+  },
+  "em call": {
+   "trades": 2,
+   "win_rate": 1.0,
+   "avg_win": 10.65,
+   "avg_loss": null,
+   "expectancy": 10.65,
+   "total": 21.3,
+   "avg_est_prob_profit": 0.368
+  },
+  "em put": {
+   "trades": 11,
+   "win_rate": 0.636,
+   "avg_win": 21.55,
+   "avg_loss": -35.63,
+   "expectancy": 0.75,
+   "total": 8.29,
+   "avg_est_prob_profit": 0.401
+  }
+ },
+ "by_ticker": {
+  "DIA": {
+   "trades": 2,
+   "win_rate": 0.5,
+   "avg_win": 4.54,
+   "avg_loss": -17.31,
+   "expectancy": -6.38,
+   "total": -12.77,
+   "avg_est_prob_profit": 0.396
+  },
+  "EEM": {
+   "trades": 6,
+   "win_rate": 0.667,
+   "avg_win": 19.76,
+   "avg_loss": -23.93,
+   "expectancy": 5.2,
+   "total": 31.2,
+   "avg_est_prob_profit": 0.396
+  },
+  "EWZ": {
+   "trades": 4,
+   "win_rate": 0.75,
+   "avg_win": 22.48,
+   "avg_loss": -85.01,
+   "expectancy": -4.39,
+   "total": -17.56,
+   "avg_est_prob_profit": 0.394
+  },
+  "FXI": {
+   "trades": 3,
+   "win_rate": 0.667,
+   "avg_win": 12.81,
+   "avg_loss": -9.67,
+   "expectancy": 5.32,
+   "total": 15.95,
+   "avg_est_prob_profit": 0.399
+  },
+  "GDX": {
+   "trades": 3,
+   "win_rate": 0.667,
+   "avg_win": 37.71,
+   "avg_loss": -53.63,
+   "expectancy": 7.26,
+   "total": 21.79,
+   "avg_est_prob_profit": 0.391
+  },
+  "GLD": {
+   "trades": 3,
+   "win_rate": 0.667,
+   "avg_win": 62.86,
+   "avg_loss": -118.03,
+   "expectancy": 2.56,
+   "total": 7.69,
+   "avg_est_prob_profit": 0.389
+  },
+  "IWM": {
+   "trades": 3,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -108.76,
+   "expectancy": -108.76,
+   "total": -326.29,
+   "avg_est_prob_profit": 0.403
+  },
+  "KRE": {
+   "trades": 1,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -69.29,
+   "expectancy": -69.29,
+   "total": -69.29,
+   "avg_est_prob_profit": 0.395
+  },
+  "QQQ": {
+   "trades": 4,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -133.1,
+   "expectancy": -133.1,
+   "total": -532.42,
+   "avg_est_prob_profit": 0.385
+  },
+  "SLV": {
+   "trades": 1,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -29.73,
+   "expectancy": -29.73,
+   "total": -29.73,
+   "avg_est_prob_profit": 0.395
+  },
+  "TLT": {
+   "trades": 2,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -21.75,
+   "expectancy": -21.75,
+   "total": -43.5,
+   "avg_est_prob_profit": 0.368
+  },
+  "USO": {
+   "trades": 2,
+   "win_rate": 0.5,
+   "avg_win": 1.06,
+   "avg_loss": -45.51,
+   "expectancy": -22.22,
+   "total": -44.45,
+   "avg_est_prob_profit": 0.4
+  },
+  "XLE": {
+   "trades": 1,
+   "win_rate": 1.0,
+   "avg_win": 14.99,
+   "avg_loss": null,
+   "expectancy": 14.99,
+   "total": 14.99,
+   "avg_est_prob_profit": 0.396
+  },
+  "XLF": {
+   "trades": 1,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -25.64,
+   "expectancy": -25.64,
+   "total": -25.64,
+   "avg_est_prob_profit": 0.402
+  },
+  "XLU": {
+   "trades": 3,
+   "win_rate": 0.333,
+   "avg_win": 3.79,
+   "avg_loss": -9.38,
+   "expectancy": -4.99,
+   "total": -14.97,
+   "avg_est_prob_profit": 0.361
+  }
+ },
+ "avg_underlying_return_signed": {
+  "call": 0.0068,
+  "put": -0.013
+ },
+ "spy_buy_hold": {
+  "ret_pct": 0.8648,
+  "usd_on_book": 8648.31,
+  "note": "price return, dividends excluded"
+ },
+ "report_only_spread_doubled": {
+  "all": {
+   "trades": 22,
+   "win_rate": 0.273,
+   "avg_win": 21.04,
+   "avg_loss": -75.43,
+   "expectancy": -49.12,
+   "total": -1080.66,
+   "avg_est_prob_profit": 0.37
+  },
+  "by_side": {
+   "call": {
+    "trades": 3,
+    "win_rate": 0.0,
+    "avg_win": null,
+    "avg_loss": -69.36,
+    "expectancy": -69.36,
+    "total": -208.07,
+    "avg_est_prob_profit": 0.344
+   },
+   "put": {
+    "trades": 19,
+    "win_rate": 0.316,
+    "avg_win": 21.04,
+    "avg_loss": -76.83,
+    "expectancy": -45.93,
+    "total": -872.59,
+    "avg_est_prob_profit": 0.374
+   }
+  }
+ },
+ "random_baseline": {
+  "call": {
+   "seeds": 200,
+   "mean_expectancy": -6.78,
+   "p5_p50_p95": [
+    -30.5,
+    -4.03,
+    2.31
+   ],
+   "strategy_percentile": 0.095
+  },
+  "put": {
+   "seeds": 200,
+   "mean_expectancy": -11.88,
+   "p5_p50_p95": [
+    -29.56,
+    -10.74,
+    2.71
+   ],
+   "strategy_percentile": 0.05
+  }
+ },
+ "gate_inputs": {
+  "call": {
+   "trades": 11,
+   "expectancy": -15.14,
+   "random_percentile": 0.095
+  },
+  "put": {
+   "trades": 28,
+   "expectancy": -30.66,
+   "random_percentile": 0.05
+  }
+ }
+}

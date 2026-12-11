@@ -1,0 +1,156 @@
+{
+  "version": "v2.1",
+  "registered": "2026-12-03",
+  "status": "pre-registered, not live",
+  "note": "Changing any value after the Phase 3 backtest has been run voids the test: register v3 instead.",
+  "book_usd": 10000,
+  "fees_per_contract_side": 0.65,
+  "max_premium_usd": 350,
+  "quote": {
+    "max_underlying_drift_pct": 0.15,
+    "max_last_trade_age_min_day": 15,
+    "iv_rv_band": [
+      0.5,
+      2.0
+    ],
+    "iv_index_band": [
+      0.6,
+      1.6
+    ],
+    "index_vol": {
+      "SPY": "^VIX",
+      "QQQ": "^VXN",
+      "DIA": "^VXD"
+    },
+    "smile_tolerance": 0.2
+  },
+  "swing": {
+    "min_price": 10,
+    "min_dollar_volume": 50000000,
+    "entry_window_et": [
+      "10:00",
+      "15:30"
+    ],
+    "s1": {
+      "adx_min": 20,
+      "pullback_atr": 0.25,
+      "pullback_lookback": 3,
+      "sma50_slope_lag": 10,
+      "rsi_call": [
+        45,
+        65
+      ],
+      "rsi_put": [
+        35,
+        55
+      ]
+    },
+    "s2": {
+      "bw_pct_max": 0.2,
+      "bw_lookback": 120,
+      "breakout_lookback": 20,
+      "vol_mult": 1.5
+    },
+    "guards": {
+      "shock_atr": 2.5,
+      "extension_10d_atr": 3.0,
+      "extension_sma20_atr": 1.5,
+      "rs_vs_spy_pts": 5.0
+    },
+    "contract": {
+      "dte": [
+        21,
+        42
+      ],
+      "dte_to_hold": 3.0,
+      "planned_hold_trading_days": 10,
+      "delta": [
+        0.4,
+        0.6
+      ],
+      "min_oi": 500,
+      "min_volume": 100,
+      "max_spread_pct": 0.05,
+      "iv_rank_max_index": 0.5,
+      "iv_rv_max": 1.15,
+      "theta_pct_max": 0.02,
+      "min_prob_profit": 0.3,
+      "planned_hold_rule": "min(max_hold_days trading days, floor(DTE / dte_to_hold) calendar days)"
+    },
+    "exits": {
+      "target_mult": 1.8,
+      "stop_mult": 0.6,
+      "time_stop_days": 5,
+      "time_stop_min_mult": 1.1,
+      "max_hold_days": 10,
+      "min_dte": 14
+    }
+  },
+  "day": {
+    "entry_window_et": [
+      "10:00",
+      "12:30"
+    ],
+    "opening_range_end_et": "10:00",
+    "contract": {
+      "dte": [
+        2,
+        7
+      ],
+      "delta": [
+        0.4,
+        0.6
+      ],
+      "min_oi": 1000,
+      "min_volume": 500,
+      "max_spread_pct": 0.03,
+      "iv_rv_max": 1.3,
+      "iv_abs_max": 1.2
+    },
+    "d1": {
+      "confirm_bars": 2,
+      "rel_vol_min": 1.5,
+      "stretch_atr": 1.5
+    },
+    "exits": {
+      "target_mult": 1.4,
+      "stop_mult": 0.8,
+      "time_stop_min": 90,
+      "eod_et": "15:40"
+    },
+    "fomc_last_entry_et": "12:00",
+    "fomc_flat_by_et": "13:55"
+  },
+  "risk": {
+    "max_open_swing": 4,
+    "max_open_day": 3,
+    "max_day_trades_per_day": 5,
+    "max_total_premium_usd": 2000,
+    "max_same_sector_direction": 2,
+    "max_abs_beta_delta_usd": 10000,
+    "daily_loss_halt_usd": 250,
+    "weekly_loss_halt_usd": 500,
+    "drawdown_kill_pct": 0.1,
+    "day_loss_streak_pause": 4
+  },
+  "validation": {
+    "development": [
+      "2023-12-01",
+      "2025-11-30"
+    ],
+    "holdout": [
+      "2025-12-01",
+      "2026-11-30"
+    ],
+    "min_trades_per_book": 30,
+    "fill_model": "mid +/- half the max allowed spread, plus fees",
+    "backtest_data": "yfinance daily OHLCV (Henry 2026-12-06: Alpha Vantage full history is premium); earnings dates from Alpha Vantage EARNINGS"
+  },
+  "amendments": [
+    {
+      "date": "2026-12-06",
+      "before_any_backtest_result": true,
+      "change": "swing hold: DTE 21-42 together with DTE >= 3 x 14-day hold allowed only 42 DTE. Now: expiry = latest Friday with DTE <= 42 (and >= 21); planned hold = min(10 trading days, floor(DTE/3) calendar days)."
+    }
+  ]
+}

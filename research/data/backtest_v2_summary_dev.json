@@ -1,0 +1,229 @@
+{
+ "window": [
+  "2023-12-01",
+  "2025-11-30"
+ ],
+ "model_note": "modeled option prices, not fills",
+ "signals": {
+  "single_signal_events": 423,
+  "by_signal": {
+   "S1 call": 306,
+   "S1 put": 109,
+   "S2 call": 6,
+   "S2 put": 2
+  },
+  "multiple_signal_days": 4,
+  "guard_blocks": {
+   "10-day move over-extended, too far beyond SMA20": 17,
+   "too far beyond SMA20": 78,
+   "shock day, 10-day move over-extended, too far beyond SMA20": 11,
+   "10-day move over-extended": 4,
+   "regime: SPY below SMA50": 50,
+   "regime: SPY above SMA50 and stock not lagging": 17,
+   "too far beyond SMA20, regime: SPY above SMA50 and stock not lagging": 9,
+   "shock day, too far beyond SMA20, regime: SPY above SMA50 and stock not lagging": 2,
+   "10-day move over-extended, too far beyond SMA20, regime: SPY above SMA50 and stock not lagging": 3,
+   "shock day, too far beyond SMA20": 5,
+   "shock day, 10-day move over-extended, too far beyond SMA20, regime: SPY below SMA50": 1,
+   "too far beyond SMA20, regime: SPY below SMA50": 5,
+   "shock day": 1,
+   "10-day move over-extended, regime: SPY below SMA50": 1,
+   "10-day move over-extended, too far beyond SMA20, regime: SPY below SMA50": 1
+  }
+ },
+ "portfolio": {
+  "trades": 13,
+  "win_rate": 0.231,
+  "avg_win": 174.71,
+  "avg_loss": -85.94,
+  "expectancy": -25.79,
+  "total": -335.21,
+  "avg_prob_profit": 0.37
+ },
+ "blocked": {
+  "no strike with |delta| 0.40-0.60 under $350": 358,
+  "IV/RV": 41,
+  "theta": 1,
+  "earnings in hold or unknown": 7,
+  "ticker already open": 10
+ },
+ "kill_switch": null,
+ "max_drawdown_usd": 517.76,
+ "max_drawdown_pct": 0.0518,
+ "open_at_data_end": [],
+ "by_signal": {
+  "S1 call": {
+   "trades": 9,
+   "win_rate": 0.222,
+   "avg_win": 37.4,
+   "avg_loss": -83.26,
+   "expectancy": -56.45,
+   "total": -508.02,
+   "avg_prob_profit": 0.356
+  },
+  "S1 put": {
+   "trades": 4,
+   "win_rate": 0.25,
+   "avg_win": 449.34,
+   "avg_loss": -92.18,
+   "expectancy": 43.2,
+   "total": 172.81,
+   "avg_prob_profit": 0.4
+  },
+  "S2 call": {
+   "trades": 0
+  },
+  "S2 put": {
+   "trades": 0
+  }
+ },
+ "by_ticker": {
+  "AAPL": {
+   "trades": 1,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -207.57,
+   "expectancy": -207.57,
+   "total": -207.57,
+   "avg_prob_profit": 0.344
+  },
+  "BAC": {
+   "trades": 2,
+   "win_rate": 0.5,
+   "avg_win": 449.34,
+   "avg_loss": -57.69,
+   "expectancy": 195.82,
+   "total": 391.65,
+   "avg_prob_profit": 0.399
+  },
+  "XLE": {
+   "trades": 4,
+   "win_rate": 0.25,
+   "avg_win": 8.65,
+   "avg_loss": -78.11,
+   "expectancy": -56.42,
+   "total": -225.68,
+   "avg_prob_profit": 0.372
+  },
+  "XLF": {
+   "trades": 3,
+   "win_rate": 0.333,
+   "avg_win": 66.15,
+   "avg_loss": -61.2,
+   "expectancy": -18.75,
+   "total": -56.26,
+   "avg_prob_profit": 0.368
+  },
+  "XOM": {
+   "trades": 3,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -79.12,
+   "expectancy": -79.12,
+   "total": -237.35,
+   "avg_prob_profit": 0.357
+  }
+ },
+ "by_exit": {
+  "stop": {
+   "trades": 5,
+   "win_rate": 0.0,
+   "avg_win": null,
+   "avg_loss": -112.01,
+   "expectancy": -112.01,
+   "total": -560.07,
+   "avg_prob_profit": 0.372
+  },
+  "target": {
+   "trades": 2,
+   "win_rate": 1.0,
+   "avg_win": 257.74,
+   "avg_loss": null,
+   "expectancy": 257.74,
+   "total": 515.49,
+   "avg_prob_profit": 0.374
+  },
+  "time_stop": {
+   "trades": 6,
+   "win_rate": 0.167,
+   "avg_win": 8.65,
+   "avg_loss": -59.86,
+   "expectancy": -48.44,
+   "total": -290.63,
+   "avg_prob_profit": 0.367
+  }
+ },
+ "spy_buy_hold": {
+  "ret_pct": 0.4994,
+  "usd_on_book": 4994.19,
+  "note": "price return, dividends excluded"
+ },
+ "signal_level_no_portfolio_limits": {
+  "trades": 13,
+  "win_rate": 0.231,
+  "avg_win": 174.71,
+  "avg_loss": -85.94,
+  "expectancy": -25.79,
+  "total": -335.21,
+  "avg_prob_profit": 0.37
+ },
+ "random_baseline": {
+  "seeds": 200,
+  "mean_expectancy": 22.99,
+  "median_expectancy": 22.35,
+  "p5_p95_expectancy": [
+   -46.36,
+   97.1
+  ],
+  "mean_total": 312.65,
+  "mean_trades": 13.6,
+  "strategy_expectancy_percentile": 0.13
+ },
+ "diagnostic_no_premium_cap_signal_level": {
+  "trades": 115,
+  "win_rate": 0.4,
+  "avg_win": 1024.46,
+  "avg_loss": -425.06,
+  "expectancy": 154.74,
+  "total": 17795.61,
+  "avg_prob_profit": 0.375
+ },
+ "diagnostic_no_premium_cap_by_signal": {
+  "S1 call": {
+   "trades": 78,
+   "win_rate": 0.41,
+   "avg_win": 820.66,
+   "avg_loss": -359.85,
+   "expectancy": 124.46,
+   "total": 9707.85,
+   "avg_prob_profit": 0.361
+  },
+  "S1 put": {
+   "trades": 36,
+   "win_rate": 0.361,
+   "avg_win": 1551.2,
+   "avg_loss": -555.49,
+   "expectancy": 205.26,
+   "total": 7389.37,
+   "avg_prob_profit": 0.406
+  },
+  "S2 call": {
+   "trades": 1,
+   "win_rate": 1.0,
+   "avg_win": 698.39,
+   "avg_loss": null,
+   "expectancy": 698.39,
+   "total": 698.39,
+   "avg_prob_profit": 0.355
+  },
+  "S2 put": {
+   "trades": 0
+  }
+ },
+ "gate": {
+  "expectancy_positive": false,
+  "min_trades": false,
+  "beats_random": false,
+  "pass": false
+ }
+}

@@ -1,0 +1,139 @@
+{
+  "version": "v3",
+  "drafted": "2026-12-11",
+  "status": "PRE-REGISTERED 2026-12-11 (Henry: 'Freeze and test v3'), before any backtest result; not live",
+  "note": "Once Henry approves, this file is frozen before any backtest result. Changing a value after the test voids it: register v4 instead.",
+  "book_usd": 10000,
+  "fees_per_contract_side": 0.65,
+  "max_premium_usd": 350,
+  "universe": {
+    "tickers": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "DIA",
+      "GLD",
+      "SLV",
+      "GDX",
+      "USO",
+      "TLT",
+      "EEM",
+      "EWZ",
+      "FXI",
+      "XLE",
+      "XLF",
+      "KRE",
+      "XLU"
+    ],
+    "groups": {
+      "us_equity": [
+        "SPY",
+        "QQQ",
+        "IWM",
+        "DIA"
+      ],
+      "us_sector": [
+        "XLE",
+        "XLF",
+        "KRE",
+        "XLU"
+      ],
+      "metals": [
+        "GLD",
+        "SLV",
+        "GDX"
+      ],
+      "oil": [
+        "USO"
+      ],
+      "rates": [
+        "TLT"
+      ],
+      "em": [
+        "EEM",
+        "EWZ",
+        "FXI"
+      ]
+    },
+    "min_dollar_volume": 50000000
+  },
+  "signal_m1": {
+    "name": "M1 short-term mean reversion (RSI(2), after Connors & Alvarez 2008)",
+    "trend_sma": 200,
+    "rsi_len": 2,
+    "call_rsi_max": 10,
+    "put_rsi_min": 90,
+    "exit_sma": 5
+  },
+  "contract": {
+    "expiry_rule": "first Friday expiry with DTE >= 21",
+    "dte": [
+      21,
+      27
+    ],
+    "delta": [
+      0.4,
+      0.6
+    ],
+    "pick": "|delta| closest to 0.50 with ask <= max_premium_usd",
+    "min_oi": 500,
+    "min_volume": 100,
+    "max_spread_pct": 0.05
+  },
+  "exits": {
+    "signal_exit": "call: close > SMA5; put: close < SMA5 (at that close's bid)",
+    "target_mult": 2.0,
+    "price_stop": null,
+    "max_hold_trading_days": 5
+  },
+  "risk": {
+    "max_open": 4,
+    "max_total_premium_usd": 2000,
+    "max_same_group_direction": 2,
+    "one_position_per_ticker": true,
+    "weekly_loss_halt_usd": 500,
+    "drawdown_kill_pct": 0.1
+  },
+  "day_book": "off under v3 (no intraday history on free data to test it)",
+  "validation": {
+    "iv_model": {
+      "vol_index": {
+        "SPY": "^VIX",
+        "QQQ": "^VXN",
+        "DIA": "^VXD",
+        "GLD": "^GVZ",
+        "USO": "^OVX",
+        "TLT": "^VXTLT"
+      },
+      "others": "RV60 x clip(VIX / SPY RV60, 0.8, 2.5); flat smile",
+      "strike_grid": "$0.50 below $25, else $1 (as-traded prices, split-adjusted back)"
+    },
+    "fills": "entry next open at mid x 1.025; exits at the daily close at mid x 0.975; fees $1.30 a round trip",
+    "development": [
+      "2016-01-01",
+      "2020-12-31"
+    ],
+    "holdout_a": [
+      "2021-01-01",
+      "2023-11-30"
+    ],
+    "holdout_b": [
+      "2023-12-01",
+      "2026-11-30"
+    ],
+    "gate_each_side": {
+      "holdout_a_min_trades": 30,
+      "holdout_a_expectancy_after_costs_gt": 0,
+      "holdout_a_random_percentile_min": 0.9,
+      "holdout_b_expectancy_after_costs_ge": 0
+    },
+    "random_baseline": "same tickers, same number of entries per ticker per year, random entry dates, same direction, same contract, exit and risk rules; 200 seeds",
+    "report_only": [
+      "spread doubled to 10% of mid",
+      "SPY buy-and-hold",
+      "per-ticker and per-group results"
+    ],
+    "forward_paper": "after a pass and Henry's go: live paper only, reviewed at 30 closed trades; stop if expectancy after costs < 0 then"
+  },
+  "registered": "2026-12-11"
+}

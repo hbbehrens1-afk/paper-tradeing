@@ -1,0 +1,61 @@
+{
+  "name": "Strategy search, round 1",
+  "registered": "2026-12-11",
+  "requested_by": "Henry 2026-12-11: simulate new day and swing strategies, keep trying until the best is found",
+  "status": "PRE-REGISTERED before any result. Changing anything after a run voids the round.",
+  "protocol": {
+    "why": "Trying many strategies on the same data until one 'wins' finds luck, not edge. So every candidate is fixed here, chosen on one window (selection) and confirmed once on another (holdout).",
+    "selection_window": ["2008-01-01", "2015-12-31"],
+    "holdout_window": ["2016-01-01", "2026-11-30"],
+    "selection_gate": {"min_trades": 100, "expectancy_gt": 0, "t_stat_min": 2.0, "random_percentile_min": 0.95},
+    "pick": "at most one candidate per book (day, swing): the highest t-stat among those passing the selection gate",
+    "holdout_gate": {"min_trades": 100, "expectancy_gt": 0, "t_stat_min": 2.0, "random_percentile_min": 0.90},
+    "holdout_runs": "once, only for the picked candidates",
+    "after_round_1": "no further historical rounds: both windows are then used. More candidates go to a forward paper test instead."
+  },
+  "universe": {
+    "etfs": ["SPY", "QQQ", "IWM", "DIA", "GLD", "SLV", "GDX", "USO", "TLT", "EEM", "EWZ", "FXI", "XLE", "XLF", "KRE", "XLU"],
+    "us_equity_etfs": ["SPY", "QQQ", "IWM", "DIA", "XLE", "XLF", "KRE", "XLU"],
+    "index_etfs": ["SPY", "QQQ", "IWM", "DIA"],
+    "stocks": ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "TSLA", "AMD", "JPM", "AVGO", "NFLX", "BAC", "XOM", "COST"],
+    "min_dollar_volume": 50000000,
+    "min_price": 10
+  },
+  "model": {
+    "prices": "modeled Black-Scholes, not fills",
+    "iv": "vol index close/100 where it exists (SPY ^VIX, QQQ ^VXN, DIA ^VXD, GLD ^GVZ, USO ^OVX, TLT ^VXTLT); else RV60 x clip(VIX / SPY RV60, 0.8, 2.5); flat smile. Day entries use the prior close's IV.",
+    "strike_grid": "$0.50 below $25, $1 below $200, $2.50 below $500, else $5 (as-traded prices)",
+    "pick": "|delta| closest to 0.50 within 0.40-0.60 with ask <= $3.50",
+    "fills": "ask = mid x 1.025, bid = mid x 0.975, fees $1.30 a round trip",
+    "swing_entry": "next session's open after the signal close",
+    "swing_expiry": "first Friday with DTE >= max(21, 2 x max hold in calendar days)",
+    "swing_exits": "checked at each close: target bid >= 2 x ask, stop bid <= 0.5 x ask, the candidate's signal exit, max hold",
+    "day_entry": "the signal day's open; exit at the same day's close",
+    "day_expiry": "first Friday with DTE >= 2",
+    "one_open_position_per_ticker_per_candidate": true,
+    "random_baseline": "same tickers and directions, same count per ticker-year, random dates in the window, same contract and exit rules; 100 seeds",
+    "t_stat": "mean net P&L per trade / (sd / sqrt(n))"
+  },
+  "candidates": {
+    "S1_donchian": {"book": "swing", "universe": "etfs", "source": "Donchian 20-day channel breakout (trend following)",
+      "call": "close > highest close of the prior 20 sessions and close > SMA200", "put": "close < lowest close of the prior 20 and close < SMA200",
+      "signal_exit": "call: close < SMA10; put: close > SMA10", "max_hold_days": 10},
+    "S2_turn_of_month": {"book": "swing", "universe": "us_equity_etfs", "source": "turn-of-the-month effect (Lakonishok & Smidt 1988)",
+      "call": "signal on the 2nd-to-last trading day of the month (entry at the open of the last trading day)", "put": "none",
+      "signal_exit": "close of the 3rd trading day of the new month", "max_hold_days": 4},
+    "S3_cheap_iv_trend": {"book": "swing", "universe": "SPY QQQ DIA GLD USO TLT (real vol index)", "source": "long options when implied vol is low vs its own year",
+      "call": "vol index in the bottom 20% of its 252-day range and close > SMA50", "put": "same IV condition and close < SMA50",
+      "signal_exit": "none", "max_hold_days": 10},
+    "S4_event_drift": {"book": "swing", "universe": "stocks", "source": "post-event drift (event = earnings/news proxy from price and volume)",
+      "call": "gap >= +1 x ATR14%, volume >= 2.5 x 20-day average, close in the top half of the day's range", "put": "mirror: gap <= -1 x ATR14%, same volume, close in the bottom half",
+      "signal_exit": "none", "max_hold_days": 10},
+    "D1_gap_and_go": {"book": "day", "universe": "etfs + stocks", "source": "gap continuation with trend",
+      "call": "gap >= +0.5 x ATR14% and prior close > SMA20", "put": "gap <= -0.5 x ATR14% and prior close < SMA20"},
+    "D2_gap_fade": {"book": "day", "universe": "etfs + stocks", "source": "counter-trend gap fill",
+      "call": "gap <= -1 x ATR14% and prior close > SMA20", "put": "gap >= +1 x ATR14% and prior close < SMA20"},
+    "D3_after_down_day": {"book": "day", "universe": "index_etfs", "source": "index rebound after a large down day in an uptrend",
+      "call": "prior day return <= -1.5 x ATR14% and prior close > SMA200", "put": "none"},
+    "D4_event_gap_continuation": {"book": "day", "universe": "stocks", "source": "large event gap continues intraday",
+      "call": "gap >= +2 x ATR14% (from the prior close's ATR)", "put": "gap <= -2 x ATR14%"}
+  }
+}

@@ -1,0 +1,362 @@
+{
+ "S1_donchian": {
+  "all": {
+   "trades": 1803,
+   "win_rate": 0.251,
+   "avg_win": 138.46,
+   "avg_loss": -71.86,
+   "expectancy": -19.13,
+   "total": -34497.99,
+   "t_stat": -6.65
+  },
+  "call": {
+   "trades": 1029,
+   "win_rate": 0.257,
+   "avg_win": 98.96,
+   "avg_loss": -58.19,
+   "expectancy": -17.87,
+   "total": -18391.71,
+   "t_stat": -6.13
+  },
+  "put": {
+   "trades": 774,
+   "win_rate": 0.243,
+   "avg_win": 193.93,
+   "avg_loss": -89.7,
+   "expectancy": -20.81,
+   "total": -16106.28,
+   "t_stat": -3.81
+  },
+  "blocked_no_contract": 294,
+  "random": {
+   "mean": -10.03,
+   "p5_p50_p95": [
+    -11.83,
+    -10.02,
+    -8.39
+   ],
+   "strategy_percentile": 0.0
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": false,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "S2_turn_of_month": {
+  "all": {
+   "trades": 723,
+   "win_rate": 0.35,
+   "avg_win": 61.93,
+   "avg_loss": -57.9,
+   "expectancy": -15.97,
+   "total": -11543.75,
+   "t_stat": -5.47
+  },
+  "call": {
+   "trades": 723,
+   "win_rate": 0.35,
+   "avg_win": 61.93,
+   "avg_loss": -57.9,
+   "expectancy": -15.97,
+   "total": -11543.75,
+   "t_stat": -5.47
+  },
+  "put": {
+   "trades": 0
+  },
+  "blocked_no_contract": 34,
+  "random": {
+   "mean": -15.13,
+   "p5_p50_p95": [
+    -19.22,
+    -14.89,
+    -11.3
+   ],
+   "strategy_percentile": 0.32
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": false,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "S3_cheap_iv_trend": {
+  "all": {
+   "trades": 644,
+   "win_rate": 0.337,
+   "avg_win": 130.97,
+   "avg_loss": -98.64,
+   "expectancy": -21.27,
+   "total": -13697.32,
+   "t_stat": -4.01
+  },
+  "call": {
+   "trades": 452,
+   "win_rate": 0.361,
+   "avg_win": 107.85,
+   "avg_loss": -94.14,
+   "expectancy": -21.3,
+   "total": -9625.7,
+   "t_stat": -3.78
+  },
+  "put": {
+   "trades": 192,
+   "win_rate": 0.281,
+   "avg_win": 200.74,
+   "avg_loss": -108.06,
+   "expectancy": -21.21,
+   "total": -4071.62,
+   "t_stat": -1.78
+  },
+  "blocked_no_contract": 9,
+  "random": {
+   "mean": -17.94,
+   "p5_p50_p95": [
+    -23.31,
+    -17.71,
+    -13.03
+   ],
+   "strategy_percentile": 0.14
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": false,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "S4_event_drift": {
+  "all": {
+   "trades": 52,
+   "win_rate": 0.288,
+   "avg_win": 136.76,
+   "avg_loss": -79.05,
+   "expectancy": -16.8,
+   "total": -873.58,
+   "t_stat": -0.87
+  },
+  "call": {
+   "trades": 27,
+   "win_rate": 0.296,
+   "avg_win": 190.91,
+   "avg_loss": -74.91,
+   "expectancy": 3.85,
+   "total": 103.98,
+   "t_stat": 0.12
+  },
+  "put": {
+   "trades": 25,
+   "win_rate": 0.28,
+   "avg_win": 74.86,
+   "avg_loss": -83.42,
+   "expectancy": -39.1,
+   "total": -977.56,
+   "t_stat": -2.01
+  },
+  "blocked_no_contract": 54,
+  "random": {
+   "mean": -12.71,
+   "p5_p50_p95": [
+    -42.41,
+    -16.45,
+    31.5
+   ],
+   "strategy_percentile": 0.5
+  },
+  "gate": {
+   "min_trades": false,
+   "expectancy": false,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "D1_gap_and_go": {
+  "all": {
+   "trades": 3890,
+   "win_rate": 0.453,
+   "avg_win": 51.36,
+   "avg_loss": -34.51,
+   "expectancy": 4.39,
+   "total": 17059.4,
+   "t_stat": 3.68
+  },
+  "call": {
+   "trades": 1935,
+   "win_rate": 0.423,
+   "avg_win": 42.57,
+   "avg_loss": -30.55,
+   "expectancy": 0.36,
+   "total": 691.82,
+   "t_stat": 0.23
+  },
+  "put": {
+   "trades": 1955,
+   "win_rate": 0.483,
+   "avg_win": 58.98,
+   "avg_loss": -38.88,
+   "expectancy": 8.37,
+   "total": 16367.58,
+   "t_stat": 4.59
+  },
+  "blocked_no_contract": 1135,
+  "random": {
+   "mean": -2.0,
+   "p5_p50_p95": [
+    -3.18,
+    -2.07,
+    -0.46
+   ],
+   "strategy_percentile": 1.0
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": true,
+   "t_stat": true,
+   "random": true
+  },
+  "pass": true
+ },
+ "D2_gap_fade": {
+  "all": {
+   "trades": 709,
+   "win_rate": 0.409,
+   "avg_win": 67.35,
+   "avg_loss": -33.19,
+   "expectancy": 7.93,
+   "total": 5624.19,
+   "t_stat": 2.2
+  },
+  "call": {
+   "trades": 377,
+   "win_rate": 0.451,
+   "avg_win": 61.66,
+   "avg_loss": -30.16,
+   "expectancy": 11.25,
+   "total": 4239.65,
+   "t_stat": 2.32
+  },
+  "put": {
+   "trades": 332,
+   "win_rate": 0.361,
+   "avg_win": 75.41,
+   "avg_loss": -36.15,
+   "expectancy": 4.17,
+   "total": 1384.54,
+   "t_stat": 0.78
+  },
+  "blocked_no_contract": 223,
+  "random": {
+   "mean": -2.68,
+   "p5_p50_p95": [
+    -6.44,
+    -3.16,
+    2.07
+   ],
+   "strategy_percentile": 1.0
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": true,
+   "t_stat": true,
+   "random": true
+  },
+  "pass": true
+ },
+ "D3_after_down_day": {
+  "all": {
+   "trades": 130,
+   "win_rate": 0.377,
+   "avg_win": 24.14,
+   "avg_loss": -31.76,
+   "expectancy": -10.69,
+   "total": -1389.5,
+   "t_stat": -3.23
+  },
+  "call": {
+   "trades": 130,
+   "win_rate": 0.377,
+   "avg_win": 24.14,
+   "avg_loss": -31.76,
+   "expectancy": -10.69,
+   "total": -1389.5,
+   "t_stat": -3.23
+  },
+  "put": {
+   "trades": 0
+  },
+  "blocked_no_contract": 4,
+  "random": {
+   "mean": -2.3,
+   "p5_p50_p95": [
+    -7.18,
+    -2.55,
+    3.49
+   ],
+   "strategy_percentile": 0.01
+  },
+  "gate": {
+   "min_trades": true,
+   "expectancy": false,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "D4_event_gap_continuation": {
+  "all": {
+   "trades": 89,
+   "win_rate": 0.506,
+   "avg_win": 115.25,
+   "avg_loss": -89.82,
+   "expectancy": 13.87,
+   "total": 1234.01,
+   "t_stat": 0.83
+  },
+  "call": {
+   "trades": 42,
+   "win_rate": 0.619,
+   "avg_win": 125.07,
+   "avg_loss": -76.21,
+   "expectancy": 48.39,
+   "total": 2032.47,
+   "t_stat": 1.86
+  },
+  "put": {
+   "trades": 47,
+   "win_rate": 0.404,
+   "avg_win": 101.81,
+   "avg_loss": -97.6,
+   "expectancy": -16.99,
+   "total": -798.46,
+   "t_stat": -0.82
+  },
+  "blocked_no_contract": 59,
+  "random": {
+   "mean": 3.25,
+   "p5_p50_p95": [
+    -15.42,
+    1.86,
+    25.61
+   ],
+   "strategy_percentile": 0.82
+  },
+  "gate": {
+   "min_trades": false,
+   "expectancy": true,
+   "t_stat": false,
+   "random": false
+  },
+  "pass": false
+ },
+ "picks": {
+  "day": "D1_gap_and_go",
+  "swing": null
+ }
+}

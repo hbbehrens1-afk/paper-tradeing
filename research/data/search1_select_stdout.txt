@@ -1,0 +1,9 @@
+S1_donchian {"trades": 1774, "win_rate": 0.237, "avg_win": 141.04, "avg_loss": -73.85, "expectancy": -22.85, "total": -40535.19, "t_stat": -7.86} random {"mean": -14.73, "p5_p50_p95": [-16.52, -14.67, -13.28], "strategy_percentile": 0.0} fail
+S2_turn_of_month {"trades": 725, "win_rate": 0.332, "avg_win": 61.33, "avg_loss": -63.73, "expectancy": -22.16, "total": -16063.21, "t_stat": -7.36} random {"mean": -19.19, "p5_p50_p95": [-23.35, -19.15, -15.47], "strategy_percentile": 0.12} fail
+S3_cheap_iv_trend {"trades": 639, "win_rate": 0.327, "avg_win": 126.91, "avg_loss": -99.45, "expectancy": -25.42, "total": -16241.15, "t_stat": -4.87} random {"mean": -22.22, "p5_p50_p95": [-27.64, -21.82, -17.23], "strategy_percentile": 0.2} fail
+S4_event_drift {"trades": 50, "win_rate": 0.24, "avg_win": 150.97, "avg_loss": -80.35, "expectancy": -24.83, "total": -1241.6, "t_stat": -1.28} random {"mean": -18.48, "p5_p50_p95": [-48.96, -21.71, 21.36], "strategy_percentile": 0.43} fail
+D1_gap_and_go {"trades": 3943, "win_rate": 0.422, "avg_win": 44.29, "avg_loss": -35.15, "expectancy": -1.62, "total": -6403.68, "t_stat": -1.57} random {"mean": -4.61, "p5_p50_p95": [-5.72, -4.63, -3.27], "strategy_percentile": 1.0} fail
+D2_gap_fade {"trades": 728, "win_rate": 0.36, "avg_win": 66.68, "avg_loss": -34.42, "expectancy": 1.97, "total": 1431.57, "t_stat": 0.57} random {"mean": -5.25, "p5_p50_p95": [-8.78, -5.55, -0.36], "strategy_percentile": 0.99} fail
+D3_after_down_day {"trades": 130, "win_rate": 0.362, "avg_win": 24.34, "avg_loss": -36.15, "expectancy": -14.28, "total": -1856.4, "t_stat": -3.95} random {"mean": -5.33, "p5_p50_p95": [-10.66, -5.48, 1.19], "strategy_percentile": 0.01} fail
+D4_event_gap_continuation {"trades": 87, "win_rate": 0.437, "avg_win": 90.26, "avg_loss": -95.8, "expectancy": -14.53, "total": -1264.49, "t_stat": -1.0} random {"mean": -2.2, "p5_p50_p95": [-19.69, -4.04, 17.19], "strategy_percentile": 0.14} fail
+PICKS {'day': None, 'swing': None}
